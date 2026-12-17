@@ -33,12 +33,15 @@ class ServiceRequestForm(forms.Form):
         error_messages={'required': 'Please describe the issue or repair needed.'},
     )
 
-    def __init__(self, user, *args, **kwargs):
+    def __init__(self, user, *args, eligible_providers=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['product'].queryset = Product.objects.filter(owner=user).order_by('name')
-        self.fields['provider'].queryset = ServiceProvider.objects.filter(
-            verification_status='verified'
-        ).order_by('business_name')
+        if eligible_providers is not None:
+            self.fields['provider'].queryset = eligible_providers.order_by('business_name')
+        else:
+            self.fields['provider'].queryset = ServiceProvider.objects.filter(
+                verification_status='verified'
+            ).order_by('business_name')
 
     def clean_issue_description(self):
         desc = self.cleaned_data.get('issue_description', '').strip()
@@ -52,6 +55,11 @@ class ServiceRequestForm(forms.Form):
 class ProviderRegistrationForm(forms.Form):
     """Validates service provider registration per SRS."""
 
+    provider_type = forms.ChoiceField(
+        choices=ServiceProvider.PROVIDER_TYPE_CHOICES,
+        required=True,
+        error_messages={'required': 'Please select a provider type.'},
+    )
     contact_name = forms.CharField(
         max_length=150,
         required=True,
@@ -89,6 +97,12 @@ class ProviderRegistrationForm(forms.Form):
         max_length=400,
         required=True,
         error_messages={'required': 'Services offered is required.'},
+    )
+    product_categories = forms.MultipleChoiceField(
+        choices=Product.CATEGORY_CHOICES,
+        required=True,
+        widget=forms.CheckboxSelectMultiple,
+        error_messages={'required': 'Select at least one product category.'},
     )
     supported_brands = forms.CharField(
         max_length=250,
@@ -132,7 +146,11 @@ class ProviderRegistrationForm(forms.Form):
         return self._clean_non_empty('services_summary', 'Services offered')
 
     def clean_supported_brands(self):
-        return self._clean_non_empty('supported_brands', 'Supported brands')
+        raw = self._clean_non_empty('supported_brands', 'Supported brands')
+        brands = [b.strip() for b in raw.split(',') if b.strip()]
+        if not brands:
+            raise forms.ValidationError('Enter at least one supported brand.')
+        return ', '.join(brands)
 
     def clean_email(self):
         email = self.cleaned_data.get('email', '').strip().lower()
@@ -276,9 +294,17 @@ class ServiceRequestStatusForm(forms.Form):
 class ProviderProfileForm(forms.ModelForm):
     """Validates updates to a service provider's business profile."""
 
+    product_categories = forms.MultipleChoiceField(
+        choices=Product.CATEGORY_CHOICES,
+        required=True,
+        widget=forms.CheckboxSelectMultiple,
+        error_messages={'required': 'Select at least one product category.'},
+    )
+
     class Meta:
         model = ServiceProvider
         fields = [
+            'provider_type',
             'contact_name',
             'phone',
             'business_name',
@@ -287,6 +313,11 @@ class ProviderProfileForm(forms.ModelForm):
             'services_summary',
             'supported_brands',
         ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk and not self.is_bound:
+            self.initial['product_categories'] = self.instance.category_list
 
     def _clean_non_empty(self, field, label):
         val = self.cleaned_data.get(field, '').strip()
@@ -310,7 +341,11 @@ class ProviderProfileForm(forms.ModelForm):
         return self._clean_non_empty('services_summary', 'Services offered')
 
     def clean_supported_brands(self):
-        return self._clean_non_empty('supported_brands', 'Supported brands')
+        raw = self._clean_non_empty('supported_brands', 'Supported brands')
+        brands = [b.strip() for b in raw.split(',') if b.strip()]
+        if not brands:
+            raise forms.ValidationError('Enter at least one supported brand.')
+        return ', '.join(brands)
 
     def clean_phone(self):
         phone = self.cleaned_data.get('phone', '').strip()

@@ -19,7 +19,7 @@ from .forms import (
     ServiceRequestForm,
     ServiceRequestStatusForm,
 )
-from .models import ProviderService, ServiceProvider, ServiceRequest
+from .models import BrandAuthorisation, ProviderService, ServiceProvider, ServiceRequest
 
 
 def _split_name(full_name):
@@ -29,44 +29,90 @@ def _split_name(full_name):
     return first, last
 
 
+def _sync_brand_authorisations(provider):
+    """Create BrandAuthorisation entries for authorised providers per supported brand."""
+    if provider.provider_type != 'authorised':
+        return
+    for brand in provider.brand_list:
+        existing = provider.brand_authorisations.filter(brand__iexact=brand).first()
+        if existing is None:
+            BrandAuthorisation.objects.create(provider=provider, brand=brand)
+
+
+def _get_eligible_warranty_providers(product):
+    """Return verified manufacturer-authorised providers approved for the product's brand and category."""
+    return (
+        ServiceProvider.objects.filter(
+            verification_status='verified',
+            provider_type='authorised',
+            brand_authorisations__brand__iexact=product.brand.strip(),
+            brand_authorisations__status='approved',
+        )
+        .filter(
+            Q(product_categories__icontains=product.category)
+            | Q(offered_services__category__iexact=product.category)
+        )
+        .distinct()
+    )
+
+
 @login_required
 def find_providers(request):
-    providers_qs = ServiceProvider.objects.filter(
-        verification_status='verified'
-    ).prefetch_related('offered_services')
+    all_verified = list(
+        ServiceProvider.objects.filter(verification_status='verified')
+        .prefetch_related('offered_services', 'brand_authorisations')
+    )
 
     q = request.GET.get('q', '').strip()
     brand = request.GET.get('brand', '').strip()
     category = request.GET.get('category', '').strip()
     location = request.GET.get('location', '').strip()
+    provider_type = request.GET.get('provider_type', '').strip()
 
-    if q:
-        providers_qs = providers_qs.filter(
-            Q(business_name__icontains=q)
-            | Q(services_summary__icontains=q)
-            | Q(supported_brands__icontains=q)
-        )
-    if brand:
-        providers_qs = providers_qs.filter(
-            Q(supported_brands__icontains=brand)
-            | Q(offered_services__supported_brand__icontains=brand)
-        ).distinct()
-    if category:
-        providers_qs = providers_qs.filter(
-            offered_services__category__iexact=category
-        ).distinct()
-    if location:
-        providers_qs = providers_qs.filter(city__iexact=location)
+    providers = []
+    q_lower = q.lower()
+    brand_lower = brand.lower()
+    category_lower = category.lower()
+    location_lower = location.lower()
 
-    providers = list(providers_qs)
+    for p in all_verified:
+        if q_lower:
+            haystack = ' '.join(
+                [
+                    p.business_name,
+                    p.services_summary,
+                    p.supported_brands,
+                    p.product_categories,
+                    p.city,
+                ]
+            ).lower()
+            if q_lower not in haystack:
+                continue
 
-    all_verified = ServiceProvider.objects.filter(verification_status='verified')
+        if brand_lower:
+            provider_brands = {b.lower() for b in p.brand_list}
+            service_brands = {s.supported_brand.strip().lower() for s in p.offered_services.all()}
+            if brand_lower not in provider_brands and brand_lower not in service_brands:
+                continue
+
+        if category_lower:
+            provider_cats = {c.lower() for c in p.category_list}
+            service_cats = {s.category.strip().lower() for s in p.offered_services.all()}
+            if category_lower not in provider_cats and category_lower not in service_cats:
+                continue
+
+        if location_lower and p.city.strip().lower() != location_lower:
+            continue
+
+        if provider_type in {'authorised', 'independent'} and p.provider_type != provider_type:
+            continue
+
+        providers.append(p)
+
     brand_set = set()
     for p in all_verified:
         brand_set.update(p.brand_list)
-    locations = sorted(
-        {c for c in all_verified.values_list('city', flat=True) if c}
-    )
+    locations = sorted({p.city.strip() for p in all_verified if p.city.strip()})
 
     return render(
         request,
@@ -81,7 +127,9 @@ def find_providers(request):
                 'brand': brand,
                 'category': category,
                 'location': location,
+                'provider_type': provider_type,
             },
+            'has_active_filters': any([q, brand, category, location, provider_type]),
             'active_menu': 'providers',
         },
     )
@@ -120,20 +168,52 @@ def service_request_list(request):
 
 @login_required
 def service_request_create(request):
+    claim = None
+    claim_id = (request.POST.get('claim_id') or request.GET.get('claim', '')).strip()
+    if claim_id.isdigit():
+        claim = get_object_or_404(
+            WarrantyClaim.objects.select_related('product'),
+            pk=int(claim_id),
+            customer=request.user,
+        )
+        if claim.status != 'approved':
+            messages.error(
+                request,
+                'Service requests under warranty can only be started after the claim is approved.',
+            )
+            return redirect('claims:detail', pk=claim.pk)
+
+    eligible_providers = None
+    if claim is not None:
+        eligible_providers = _get_eligible_warranty_providers(claim.product)
+
     initial = {}
-    if request.GET.get('provider', '').isdigit():
-        initial['provider'] = request.GET.get('provider')
-    if request.GET.get('product', '').isdigit():
-        initial['product'] = request.GET.get('product')
+    if claim is not None:
+        initial['product'] = claim.product_id
+        initial['issue_description'] = f'[{claim.claim_code}] {claim.issue_reason}: {claim.claim_description}'
+    else:
+        if request.GET.get('provider', '').isdigit():
+            initial['provider'] = request.GET.get('provider')
+        if request.GET.get('product', '').isdigit():
+            initial['product'] = request.GET.get('product')
 
     if request.method == 'POST':
-        form = ServiceRequestForm(request.user, request.POST)
+        post_data = request.POST.copy()
+        if claim is not None:
+            post_data['product'] = str(claim.product_id)
+        form = ServiceRequestForm(
+            request.user,
+            post_data,
+            eligible_providers=eligible_providers,
+        )
         if form.is_valid():
             data = form.cleaned_data
             sr = ServiceRequest.objects.create(
                 customer=request.user,
                 product=data['product'],
                 provider=data['provider'],
+                warranty_claim=claim,
+                repair_type='warranty' if claim is not None else 'general',
                 issue_description=data['issue_description'],
             )
             messages.success(
@@ -143,15 +223,26 @@ def service_request_create(request):
             return redirect('services:request_list')
         messages.error(request, 'Please correct the highlighted errors below.')
     else:
-        form = ServiceRequestForm(request.user, initial=initial)
+        form = ServiceRequestForm(
+            request.user,
+            initial=initial,
+            eligible_providers=eligible_providers,
+        )
+
+    has_eligible_providers = (
+        eligible_providers.exists()
+        if eligible_providers is not None
+        else ServiceProvider.objects.filter(verification_status='verified').exists()
+    )
 
     return render(
         request,
         'customer/service_request_form.html',
         {
             'form': form,
+            'claim': claim,
             'has_products': Product.objects.filter(owner=request.user).exists(),
-            'has_providers': ServiceProvider.objects.filter(verification_status='verified').exists(),
+            'has_providers': has_eligible_providers,
             'active_menu': 'requests',
         },
     )
@@ -190,22 +281,27 @@ def provider_register(request):
                     first_name=first,
                     last_name=last,
                 )
+                categories_list = data['product_categories']
                 provider = ServiceProvider.objects.create(
                     user=user,
+                    provider_type=data['provider_type'],
                     contact_name=data['contact_name'],
                     phone=data['phone'],
                     business_name=data['business_name'],
                     city=data['city'],
                     address=data['address'],
                     services_summary=data['services_summary'],
+                    product_categories=', '.join(categories_list),
                     supported_brands=data['supported_brands'],
                     verification_document=data['verification_document'],
                 )
+                _sync_brand_authorisations(provider)
                 primary_brand = (
                     provider.brand_list[0][:100]
                     if provider.brand_list
                     else data['supported_brands'][:100]
                 )
+                primary_category = categories_list[0] if categories_list else 'Other'
                 initial_services = [
                     item.strip()
                     for item in data['services_summary'].replace('\n', ',').split(',')
@@ -215,7 +311,7 @@ def provider_register(request):
                     ProviderService.objects.create(
                         provider=provider,
                         service_name=svc_name[:150],
-                        category='Other',
+                        category=primary_category,
                         supported_brand=primary_brand,
                         description=f'Added from provider registration ({data["supported_brands"]}).',
                     )
@@ -247,6 +343,16 @@ def provider_login(request):
     return render(request, 'provider/login.html', {'form': form})
 
 
+def _apply_service_request_status(sr, status_form):
+    """Persist provider status/notes and mark any linked warranty claim completed."""
+    sr.status = status_form.cleaned_data['status']
+    sr.provider_notes = status_form.cleaned_data['provider_notes']
+    sr.save(update_fields=['status', 'provider_notes', 'updated_at'])
+    if sr.status == 'completed' and sr.warranty_claim and sr.warranty_claim.status != 'completed':
+        sr.warranty_claim.status = 'completed'
+        sr.warranty_claim.save(update_fields=['status', 'updated_at'])
+
+
 @login_required
 def provider_dashboard(request):
     provider = getattr(request.user, 'provider_profile', None)
@@ -272,9 +378,7 @@ def provider_dashboard(request):
             sr = get_object_or_404(ServiceRequest, pk=req_id, provider=provider)
             status_form = ServiceRequestStatusForm(request.POST)
             if status_form.is_valid():
-                sr.status = status_form.cleaned_data['status']
-                sr.provider_notes = status_form.cleaned_data['provider_notes']
-                sr.save(update_fields=['status', 'provider_notes', 'updated_at'])
+                _apply_service_request_status(sr, status_form)
                 messages.success(
                     request,
                     f'Request {sr.reference_code} updated to {sr.get_status_display()}.',
@@ -319,9 +423,7 @@ def provider_requests(request):
         sr = get_object_or_404(ServiceRequest, pk=req_id, provider=provider)
         status_form = ServiceRequestStatusForm(request.POST)
         if status_form.is_valid():
-            sr.status = status_form.cleaned_data['status']
-            sr.provider_notes = status_form.cleaned_data['provider_notes']
-            sr.save(update_fields=['status', 'provider_notes', 'updated_at'])
+            _apply_service_request_status(sr, status_form)
             messages.success(
                 request,
                 f'Request {sr.reference_code} updated to {sr.get_status_display()}.',
@@ -345,6 +447,26 @@ def provider_requests(request):
             'status_filter': status_filter,
             'active_menu': 'requests',
         },
+    )
+
+
+@login_required
+def provider_request_invoice(request, pk):
+    provider = getattr(request.user, 'provider_profile', None)
+    if provider is None:
+        raise Http404('Provider access required.')
+    sr = get_object_or_404(
+        ServiceRequest.objects.select_related('product'),
+        pk=pk,
+        provider=provider,
+    )
+    if not sr.product.invoice_file:
+        raise Http404('No purchase invoice uploaded for this product.')
+    as_attachment = request.GET.get('download') == '1'
+    return FileResponse(
+        sr.product.invoice_file.open('rb'),
+        as_attachment=as_attachment,
+        filename=sr.product.invoice_filename,
     )
 
 
@@ -402,7 +524,12 @@ def provider_profile(request):
     if request.method == 'POST':
         form = ProviderProfileForm(request.POST, instance=provider)
         if form.is_valid():
-            form.save()
+            updated_provider = form.save(commit=False)
+            updated_provider.product_categories = ', '.join(
+                form.cleaned_data['product_categories']
+            )
+            updated_provider.save()
+            _sync_brand_authorisations(updated_provider)
             messages.success(request, 'Business profile updated successfully.')
             return redirect('services:provider_profile')
         messages.error(request, 'Please correct the highlighted errors below.')
@@ -539,9 +666,32 @@ def admin_user_management(request):
 @user_passes_test(_is_staff_user, login_url='services:admin_login')
 def admin_provider_list(request):
     if request.method == 'POST':
+        action = request.POST.get('action', 'provider_decision')
         provider_id = request.POST.get('provider_id')
-        decision = request.POST.get('decision')
         provider = get_object_or_404(ServiceProvider, pk=provider_id)
+
+        if action == 'brand_decision':
+            if provider.provider_type != 'authorised':
+                messages.error(
+                    request,
+                    'Independent providers cannot receive brand authorisation.',
+                )
+            else:
+                brand_auth_id = request.POST.get('brand_auth_id')
+                brand_decision = request.POST.get('brand_decision')
+                brand_auth = get_object_or_404(
+                    BrandAuthorisation, pk=brand_auth_id, provider=provider
+                )
+                if brand_decision in {'approved', 'rejected', 'pending'}:
+                    brand_auth.status = brand_decision
+                    brand_auth.save(update_fields=['status', 'updated_at'])
+                    messages.success(
+                        request,
+                        f'{provider.business_name} authorisation for {brand_auth.brand} marked as {brand_auth.get_status_display()}.',
+                    )
+            return redirect(f"{request.path}?selected={provider.pk}")
+
+        decision = request.POST.get('decision')
         if decision in {'verified', 'rejected', 'pending'}:
             provider.verification_status = decision
             provider.save(update_fields=['verification_status', 'updated_at'])
@@ -551,7 +701,11 @@ def admin_provider_list(request):
             )
         return redirect('services:admin_provider_list')
 
-    providers = list(ServiceProvider.objects.select_related('user').all())
+    providers = list(
+        ServiceProvider.objects.select_related('user')
+        .prefetch_related('brand_authorisations')
+        .all()
+    )
     pending_providers = [p for p in providers if p.verification_status == 'pending']
     selected_id = request.GET.get('selected', '').strip()
     selected_provider = None
@@ -559,6 +713,8 @@ def admin_provider_list(request):
         selected_provider = next((p for p in providers if p.pk == int(selected_id)), None)
     if selected_provider is None:
         selected_provider = pending_providers[0] if pending_providers else (providers[0] if providers else None)
+    if selected_provider is not None:
+        _sync_brand_authorisations(selected_provider)
 
     stats = {
         'total': len(providers),

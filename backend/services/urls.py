@@ -13,6 +13,7 @@ urlpatterns = [
     path('provider/login/', views.provider_login, name='provider_login'),
     path('provider/dashboard/', views.provider_dashboard, name='provider_dashboard'),
     path('provider/requests/', views.provider_requests, name='provider_requests'),
+    path('provider/requests/<int:pk>/invoice/', views.provider_request_invoice, name='provider_request_invoice'),
     path('provider/services/', views.provider_services, name='provider_services'),
     path('provider/services/<int:pk>/delete/', views.provider_service_delete, name='provider_service_delete'),
     path('provider/profile/', views.provider_profile, name='provider_profile'),

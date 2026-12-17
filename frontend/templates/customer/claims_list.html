@@ -126,13 +126,23 @@
                     </div>
                     <div class="fw-semibold text-dark">{{ claim.product.name }}</div>
                     <div class="small text-secondary">{{ claim.issue_reason }} &mdash; {{ claim.claim_description|truncatechars:100 }}</div>
+                    {% if claim.admin_notes %}
+                        <div class="small text-teal mt-1"><i class="bi bi-chat-left-text me-1"></i>Admin remarks: {{ claim.admin_notes|truncatechars:90 }}</div>
+                    {% endif %}
                 </div>
             </div>
             <div class="text-md-end flex-shrink-0">
                 <div class="ws-meta-label">Submitted {{ claim.created_at|date:"j M Y" }}</div>
-                <a href="{% url 'claims:detail' claim.pk %}" class="ws-link-teal small text-decoration-none">
-                    View Details <i class="bi bi-arrow-right ms-1"></i>
-                </a>
+                <div class="d-flex flex-wrap justify-content-md-end gap-2">
+                    {% if claim.status == 'approved' %}
+                        <a href="{% url 'services:request_create' %}?claim={{ claim.pk }}" class="btn btn-sm ws-btn-primary py-1 px-2">
+                            Request Repair
+                        </a>
+                    {% endif %}
+                    <a href="{% url 'claims:detail' claim.pk %}" class="ws-link-teal small text-decoration-none align-self-center">
+                        View Details <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
             </div>
         </div>
         {% endfor %}

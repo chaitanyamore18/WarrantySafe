@@ -1,0 +1,124 @@
+{% extends 'admin/portal_base.html' %}
+
+{% block title %}{{ claim.claim_code }} | WarrantySafe Admin{% endblock %}
+{% block page_heading %}Review Claim{% endblock %}
+
+{% block admin_content %}
+<a href="{% url 'claims:admin_list' %}" class="d-inline-flex align-items-center gap-1 small text-secondary text-decoration-none mb-3">
+    <i class="bi bi-arrow-left"></i> Back to Warranty Claims
+</a>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="ws-card p-4 mb-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-3 border-bottom">
+                <div>
+                    <span class="ws-status-pill ws-status-pill-inline ws-claim-{{ claim.status }} mb-2">
+                        <span class="ws-status-dot"></span>{{ claim.get_status_display }}
+                    </span>
+                    <h2 class="h4 fw-bold text-dark mb-0">{{ claim.claim_code }} &mdash; {{ claim.issue_reason }}</h2>
+                </div>
+                <span class="small text-secondary">Submitted {{ claim.created_at|date:"j F Y" }}</span>
+            </div>
+
+            <div class="row g-3 small mb-4">
+                <div class="col-sm-6">
+                    <div class="ws-meta-label">Customer Name</div>
+                    <div class="fw-semibold text-dark">
+                        {% if claim.customer.customer_profile %}{{ claim.customer.customer_profile.full_name }}{% else %}{{ claim.customer.get_full_name|default:claim.customer.username }}{% endif %}
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="ws-meta-label">Customer Contact</div>
+                    <div class="fw-semibold text-dark">
+                        {{ claim.customer.email|default:claim.customer.username }}
+                        {% if claim.customer.customer_profile %}&middot; {{ claim.customer.customer_profile.phone }}{% endif %}
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="ws-meta-label">Product</div>
+                    <div class="fw-semibold text-dark">{{ claim.product.name }} ({{ claim.product.model_number }})</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="ws-meta-label">Brand &amp; Category</div>
+                    <div class="fw-semibold text-dark">{{ claim.product.brand }} &middot; {{ claim.product.category }}</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="ws-meta-label">Purchase Date</div>
+                    <div class="fw-semibold text-dark">{{ claim.product.purchase_date|date:"j F Y" }}</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="ws-meta-label">Warranty Expiry &amp; Status</div>
+                    <div class="fw-semibold text-dark">
+                        {{ claim.product.warranty_expiry_date|date:"j F Y" }} ({{ claim.product.warranty_status_label }})
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <div class="ws-meta-label mb-1">Claim Description</div>
+                <p class="small text-dark mb-0">{{ claim.claim_description|linebreaksbr }}</p>
+            </div>
+
+            <div class="mb-4">
+                <div class="ws-meta-label mb-2">Product Purchase Invoice (for Warranty Date Verification)</div>
+                {% if claim.product.invoice_file %}
+                    <div class="ws-invoice-file-card d-inline-flex align-items-center gap-3">
+                        <span class="ws-pdf-badge">INV</span>
+                        <div>
+                            <div class="small fw-semibold text-dark">{{ claim.product.invoice_filename }}</div>
+                            <div class="ws-meta-label mb-0">{{ claim.product.invoice_size_display }}</div>
+                        </div>
+                        <a href="{% url 'claims:admin_invoice' claim.pk %}" target="_blank" rel="noopener" class="btn btn-sm ws-btn-outline py-1 px-2">View Invoice</a>
+                        <a href="{% url 'claims:admin_invoice' claim.pk %}?download=1" class="btn btn-sm ws-btn-outline py-1 px-2"><i class="bi bi-download"></i></a>
+                    </div>
+                {% else %}
+                    <div class="alert alert-warning small py-2 px-3 mb-0">
+                        No purchase invoice was uploaded for this product. You can set status to <strong>Under Review</strong> and request the customer to upload their invoice.
+                    </div>
+                {% endif %}
+            </div>
+
+            <div>
+                <div class="ws-meta-label mb-2">Supporting Document (Optional Claim Attachment)</div>
+                {% if claim.supporting_document %}
+                    <div class="ws-invoice-file-card d-inline-flex align-items-center gap-3">
+                        <span class="ws-pdf-badge">DOC</span>
+                        <span class="small fw-semibold text-dark">{{ claim.document_filename }}</span>
+                        <a href="{% url 'claims:admin_document' claim.pk %}" target="_blank" rel="noopener" class="btn btn-sm ws-btn-outline py-1 px-2">View</a>
+                        <a href="{% url 'claims:admin_document' claim.pk %}?download=1" class="btn btn-sm ws-btn-outline py-1 px-2"><i class="bi bi-download"></i></a>
+                    </div>
+                {% else %}
+                    <div class="small text-secondary">No supporting document uploaded.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <form method="post" class="ws-card">
+            {% csrf_token %}
+            <div class="ws-card-header">
+                <h3 class="h6 fw-semibold mb-0 text-dark">Update Claim Decision</h3>
+            </div>
+            <div class="ws-card-body">
+                <div class="mb-3">
+                    <label for="id_status" class="form-label ws-label">Claim Status *</label>
+                    <select name="status" id="id_status" class="form-select ws-select">
+                        {% for value, label in form.fields.status.choices %}
+                            <option value="{{ value }}" {% if form.status.value == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="id_admin_notes" class="form-label ws-label">Administrator Remarks</label>
+                    <textarea name="admin_notes" id="id_admin_notes" rows="4" placeholder="Add review notes or instructions for the customer..." class="form-control">{{ form.admin_notes.value|default:'' }}</textarea>
+                </div>
+
+                <button type="submit" class="btn ws-btn-primary w-100">Save Decision</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

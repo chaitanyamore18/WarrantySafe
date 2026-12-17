@@ -77,3 +77,41 @@ class WarrantyClaimTests(TestCase):
         self.assertContains(res, 'Issue / reason must be at least 3 characters.')
         self.assertContains(res, 'Claim description must be at least 10 characters.')
         self.assertContains(res, 'Supporting document must be a PDF, JPG, PNG, or WEBP file.')
+
+    def test_admin_claim_review_and_customer_remarks_visibility(self):
+        staff = User.objects.create_user(
+            username='staff@example.com',
+            email='staff@example.com',
+            password='Password123',
+            is_staff=True,
+        )
+        claim = WarrantyClaim.objects.create(
+            customer=self.user,
+            product=self.product,
+            issue_reason='Speaker distortion',
+            claim_description='Audio crackles at medium volume during calls.',
+        )
+
+        # Non-staff blocked from admin claim review
+        self.assertEqual(self.client.get(reverse('claims:admin_list')).status_code, 302)
+
+        # Staff reviews and approves with remarks
+        self.client.force_login(staff)
+        admin_detail_url = reverse('claims:admin_detail', args=[claim.pk])
+        res = self.client.post(
+            admin_detail_url,
+            {
+                'status': 'approved',
+                'admin_notes': 'Verified invoice and warranty coverage. Approved.',
+            },
+            follow=True,
+        )
+        self.assertRedirects(res, admin_detail_url)
+        claim.refresh_from_db()
+        self.assertEqual(claim.status, 'approved')
+
+        # Customer sees remarks and Proceed to Service Request button
+        self.client.force_login(self.user)
+        cust_res = self.client.get(reverse('claims:detail', args=[claim.pk]))
+        self.assertContains(cust_res, 'Verified invoice and warranty coverage. Approved.')
+        self.assertContains(cust_res, 'Proceed to Service Request')

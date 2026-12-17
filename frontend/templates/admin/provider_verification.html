@@ -83,6 +83,30 @@
                     <div class="fw-semibold text-dark">{{ selected_provider.address }}</div>
                 </div>
                 <div class="col-sm-6">
+                    <div class="ws-meta-label">Provider Type</div>
+                    <div>
+                        {% if selected_provider.is_authorised_provider %}
+                            <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">
+                                Manufacturer-Authorised Service Provider
+                            </span>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary-emphasis border">
+                                Independent Service Provider
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="ws-meta-label">Product Categories</div>
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                        {% for cat in selected_provider.category_list %}
+                            <span class="badge bg-light text-dark border fw-normal">{{ cat }}</span>
+                        {% empty %}
+                            <span class="text-secondary">Not specified</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="col-sm-6">
                     <div class="ws-meta-label">Supported Brands</div>
                     <div class="d-flex flex-wrap gap-1 mt-1">
                         {% for brand in selected_provider.brand_list %}
@@ -118,6 +142,65 @@
                         <div class="small text-secondary">No verification document uploaded.</div>
                     {% endif %}
                 </div>
+
+                {% if selected_provider.is_authorised_provider %}
+                <div class="col-12">
+                    <div class="ws-meta-label mb-2">Per-Brand Authorisation Verification</div>
+                    <div class="border rounded-3 overflow-hidden">
+                        <table class="table table-sm align-middle mb-0 small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3 py-2">Brand</th>
+                                    <th class="py-2">Authorisation Status</th>
+                                    <th class="pe-3 py-2 text-end">Verify Brand</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ba in selected_provider.brand_authorisations.all %}
+                                <tr>
+                                    <td class="ps-3 py-2 fw-semibold text-dark">{{ ba.brand }}</td>
+                                    <td class="py-2">
+                                        <span class="ws-status-pill ws-status-pill-inline ws-provider-{% if ba.status == 'approved' %}verified{% else %}{{ ba.status }}{% endif %}">
+                                            {{ ba.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td class="pe-3 py-2 text-end">
+                                        <div class="d-inline-flex gap-1">
+                                            <form method="post" class="mb-0">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="brand_decision">
+                                                <input type="hidden" name="provider_id" value="{{ selected_provider.pk }}">
+                                                <input type="hidden" name="brand_auth_id" value="{{ ba.pk }}">
+                                                <input type="hidden" name="brand_decision" value="approved">
+                                                <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2">Approve</button>
+                                            </form>
+                                            <form method="post" class="mb-0">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="brand_decision">
+                                                <input type="hidden" name="provider_id" value="{{ selected_provider.pk }}">
+                                                <input type="hidden" name="brand_auth_id" value="{{ ba.pk }}">
+                                                <input type="hidden" name="brand_decision" value="rejected">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">Reject</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="3" class="ps-3 py-2 text-secondary">No brands listed.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% else %}
+                <div class="col-12">
+                    <div class="alert alert-light border small py-2 px-3 mb-0 text-secondary">
+                        <strong>Independent Service Provider:</strong> Platform verification confirms business details only and does not grant official manufacturer brand authorisation.
+                    </div>
+                </div>
+                {% endif %}
             </div>
 
             {% if selected_provider.verification_status == 'pending' %}

@@ -188,3 +188,38 @@ class ProductTests(TestCase):
             self.assertRedirects(good_upload, invoices_url)
             self.assertContains(good_upload, 'lg_tv_invoice.pdf')
             self.assertContains(good_upload, 'LG Smart TV')
+
+    def test_edit_product_and_ownership_protection(self):
+        product = Product.objects.create(
+            owner=self.user,
+            name='Old TV',
+            brand='LG',
+            category='TV & Entertainment',
+            model_number='OLED48',
+            purchase_date=date(2026, 2, 1),
+            warranty_start_date=date(2026, 2, 1),
+            warranty_duration_months=12,
+            warranty_expiry_date=date(2027, 2, 1),
+        )
+        edit_url = reverse('products:edit', args=[product.pk])
+        res = self.client.post(
+            edit_url,
+            {
+                'name': 'Updated LG OLED TV',
+                'brand': 'LG',
+                'category': 'TV & Entertainment',
+                'model_number': 'OLED55',
+                'purchase_date': '2026-02-01',
+                'warranty_start_date': '2026-02-01',
+                'warranty_duration_months': '24',
+            },
+            follow=True,
+        )
+        self.assertRedirects(res, reverse('products:detail', args=[product.pk]))
+        product.refresh_from_db()
+        self.assertEqual(product.name, 'Updated LG OLED TV')
+        self.assertEqual(product.warranty_duration_months, 24)
+        self.assertEqual(product.warranty_expiry_date, date(2028, 2, 1))
+
+        self.client.force_login(self.other_user)
+        self.assertEqual(self.client.get(edit_url).status_code, 404)

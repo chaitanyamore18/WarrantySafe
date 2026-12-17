@@ -153,3 +153,33 @@ class CustomerAuthTests(TestCase):
         res = self.client.post(self.logout_url, follow=True)
         self.assertRedirects(res, self.login_url)
         self.assertContains(res, 'You have been signed out safely.')
+
+    def test_customer_profile_view_and_update(self):
+        user = User.objects.create_user(
+            username='prof@example.com',
+            email='prof@example.com',
+            password='Password123',
+        )
+        CustomerProfile.objects.create(
+            user=user,
+            full_name='Old Name',
+            phone='9876543210',
+            address='Old Address',
+        )
+        self.client.force_login(user)
+        profile_url = reverse('accounts:profile')
+        res = self.client.post(
+            profile_url,
+            {
+                'full_name': '  New Name  ',
+                'phone': '+91 98765 11111',
+                'address': '  New Street, Pune  ',
+            },
+            follow=True,
+        )
+        self.assertRedirects(res, profile_url)
+        self.assertContains(res, 'Your profile has been updated.')
+        profile = CustomerProfile.objects.get(user=user)
+        self.assertEqual(profile.full_name, 'New Name')
+        self.assertEqual(profile.phone, '+91 98765 11111')
+        self.assertEqual(profile.address, 'New Street, Pune')

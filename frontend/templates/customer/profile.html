@@ -1,0 +1,87 @@
+{% extends 'customer/portal_base.html' %}
+
+{% block title %}My Profile | WarrantySafe{% endblock %}
+{% block page_heading %}My Profile{% endblock %}
+
+{% block portal_content %}
+<div class="ws-product-form-wrapper">
+    <div class="mb-4">
+        <h2 class="ws-section-hero mb-1">My Profile</h2>
+        <p class="ws-page-subtitle mb-0">View and update your personal contact details.</p>
+    </div>
+
+    <form method="post" action="{% url 'accounts:profile' %}" class="ws-card" novalidate>
+        {% csrf_token %}
+        <div class="ws-card-header d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-card-icon" aria-hidden="true"><i class="bi bi-person"></i></span>
+                <div>
+                    <h3 class="h6 fw-semibold mb-0 text-dark">Account Details</h3>
+                    <p class="small text-secondary mb-0">Keep your phone number and address current for service requests.</p>
+                </div>
+            </div>
+            <span class="small text-secondary">Required fields *</span>
+        </div>
+
+        <div class="ws-card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="id_full_name" class="form-label ws-label">Full Name *</label>
+                    <input
+                        type="text"
+                        name="full_name"
+                        id="id_full_name"
+                        value="{{ form.full_name.value|default:'' }}"
+                        class="form-control ws-input ws-input-plain {% if form.full_name.errors %}is-invalid{% endif %}"
+                        required
+                    >
+                    {% if form.full_name.errors %}<div class="invalid-feedback d-block">{{ form.full_name.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label ws-label">Email Address</label>
+                    <input
+                        type="email"
+                        value="{{ request.user.email|default:request.user.username }}"
+                        class="form-control ws-input ws-input-plain bg-light"
+                        readonly
+                        disabled
+                    >
+                    <div class="form-text small">Email address is tied to your login account.</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_phone" class="form-label ws-label">Phone Number *</label>
+                    <input
+                        type="tel"
+                        name="phone"
+                        id="id_phone"
+                        value="{{ form.phone.value|default:'' }}"
+                        class="form-control ws-input ws-input-plain {% if form.phone.errors %}is-invalid{% endif %}"
+                        required
+                    >
+                    {% if form.phone.errors %}<div class="invalid-feedback d-block">{{ form.phone.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="col-12">
+                    <label for="id_address" class="form-label ws-label">Address</label>
+                    <input
+                        type="text"
+                        name="address"
+                        id="id_address"
+                        value="{{ form.address.value|default:'' }}"
+                        placeholder="Street, city, state and postal code"
+                        class="form-control ws-input ws-input-plain {% if form.address.errors %}is-invalid{% endif %}"
+                    >
+                    {% if form.address.errors %}<div class="invalid-feedback d-block">{{ form.address.errors|striptags }}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="ws-card-footer d-flex justify-content-end gap-2">
+            <a href="{% url 'accounts:dashboard' %}" class="btn ws-btn-outline">Cancel</a>
+            <button type="submit" class="btn ws-btn-primary">Save Profile</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

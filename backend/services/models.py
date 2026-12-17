@@ -15,10 +15,20 @@ class ServiceProvider(models.Model):
         ('rejected', 'Rejected'),
     ]
 
+    PROVIDER_TYPE_CHOICES = [
+        ('authorised', 'Manufacturer-Authorised Service Provider'),
+        ('independent', 'Independent Service Provider'),
+    ]
+
     user = models.OneToOneField(
         User,
         on_delete=models.CASCADE,
         related_name='provider_profile',
+    )
+    provider_type = models.CharField(
+        max_length=20,
+        choices=PROVIDER_TYPE_CHOICES,
+        default='independent',
     )
     contact_name = models.CharField(max_length=150)
     phone = models.CharField(max_length=20)
@@ -26,6 +36,7 @@ class ServiceProvider(models.Model):
     city = models.CharField(max_length=100, blank=True)
     address = models.TextField()
     services_summary = models.TextField()
+    product_categories = models.CharField(max_length=400, blank=True)
     supported_brands = models.CharField(max_length=250)
     verification_document = models.FileField(
         upload_to='providers/documents/',
@@ -51,6 +62,30 @@ class ServiceProvider(models.Model):
         return [b.strip() for b in self.supported_brands.split(',') if b.strip()]
 
     @property
+    def category_list(self):
+        return [c.strip() for c in self.product_categories.split(',') if c.strip()]
+
+    @property
+    def is_authorised_provider(self):
+        return self.provider_type == 'authorised'
+
+    @property
+    def approved_brands_list(self):
+        if not self.is_authorised_provider or self.verification_status != 'verified':
+            return []
+        return list(
+            self.brand_authorisations.filter(status='approved').values_list('brand', flat=True)
+        )
+
+    def is_authorised_for_brand(self, brand_name):
+        if not brand_name or not self.is_authorised_provider or self.verification_status != 'verified':
+            return False
+        return self.brand_authorisations.filter(
+            brand__iexact=brand_name.strip(),
+            status='approved',
+        ).exists()
+
+    @property
     def initials(self):
         parts = [p[0].upper() for p in self.business_name.split() if p]
         return ''.join(parts[:2]) or 'SP'
@@ -72,6 +107,36 @@ class ServiceProvider(models.Model):
         if size_bytes >= 1024 * 1024:
             return f'{size_bytes / (1024 * 1024):.1f} MB'
         return f'{max(1, round(size_bytes / 1024))} KB'
+
+
+class BrandAuthorisation(models.Model):
+    """Per-brand authorisation status verified by Admin for authorised providers."""
+
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ]
+
+    provider = models.ForeignKey(
+        ServiceProvider,
+        on_delete=models.CASCADE,
+        related_name='brand_authorisations',
+    )
+    brand = models.CharField(max_length=100)
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='pending',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('provider', 'brand')
+        ordering = ['brand']
+
+    def __str__(self):
+        return f'{self.provider.business_name} - {self.brand} ({self.get_status_display()})'
 
 
 class ProviderService(models.Model):
@@ -105,6 +170,10 @@ class ServiceRequest(models.Model):
         ('completed', 'Completed'),
         ('rejected', 'Rejected'),
     ]
+    REPAIR_TYPE_CHOICES = [
+        ('general', 'General Repair'),
+        ('warranty', 'Manufacturer Warranty Repair'),
+    ]
 
     customer = models.ForeignKey(
         User,
@@ -120,6 +189,18 @@ class ServiceRequest(models.Model):
         ServiceProvider,
         on_delete=models.CASCADE,
         related_name='incoming_requests',
+    )
+    warranty_claim = models.ForeignKey(
+        'claims.WarrantyClaim',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='service_requests',
+    )
+    repair_type = models.CharField(
+        max_length=20,
+        choices=REPAIR_TYPE_CHOICES,
+        default='general',
     )
     issue_description = models.TextField()
     status = models.CharField(

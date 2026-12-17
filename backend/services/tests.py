@@ -48,6 +48,7 @@ class ServicesWorkflowTests(TestCase):
             bad_reg = self.client.post(
                 reverse('services:provider_register'),
                 {
+                    'provider_type': 'authorised',
                     'contact_name': 'Ravi Kumar',
                     'email': 'bad@example.com',
                     'phone': '9876543210',
@@ -55,6 +56,7 @@ class ServicesWorkflowTests(TestCase):
                     'city': 'Pune',
                     'address': '12 FC Road, Pune',
                     'services_summary': 'Diagnostics',
+                    'product_categories': ['Laptop & Computer'],
                     'supported_brands': 'ASUS',
                     'verification_document': SimpleUploadedFile('doc.txt', b'abc', content_type='text/plain'),
                     'password': 'Password123',
@@ -68,6 +70,7 @@ class ServicesWorkflowTests(TestCase):
             reg_res = self.client.post(
                 reverse('services:provider_register'),
                 {
+                    'provider_type': 'authorised',
                     'contact_name': 'Ravi Kumar',
                     'email': 'techcare@example.com',
                     'phone': '9876543210',
@@ -75,6 +78,7 @@ class ServicesWorkflowTests(TestCase):
                     'city': 'Pune',
                     'address': '12 FC Road, Pune',
                     'services_summary': 'Diagnostics and laptop repair',
+                    'product_categories': ['Laptop & Computer', 'Mobile & Tablet'],
                     'supported_brands': 'ASUS, Dell',
                     'verification_document': SimpleUploadedFile(
                         'business_cert.pdf',
@@ -199,12 +203,14 @@ class ServicesWorkflowTests(TestCase):
         self.client.post(
             prof_url,
             {
+                'provider_type': 'independent',
                 'contact_name': 'Anita Sharma',
                 'phone': '9123456789',
                 'business_name': 'HomeFix Pro Services',
                 'city': 'Pune',
                 'address': '10 Koregaon Park, Pune',
                 'services_summary': 'Home appliance diagnostics & repair',
+                'product_categories': ['Home Appliances'],
                 'supported_brands': 'LG, Whirlpool, Bosch',
             },
         )
@@ -259,3 +265,116 @@ class ServicesWorkflowTests(TestCase):
         self.assertTrue(self.customer.is_active)
 
         self.assertEqual(self.client.get(reverse('services:admin_provider_management')).status_code, 200)
+
+    def test_provider_filters_brand_authorisation_and_post_claim_selection(self):
+        from claims.models import WarrantyClaim
+        from .models import BrandAuthorisation
+
+        auth_user = User.objects.create_user(username='auth@ex.com', email='auth@ex.com', password='Password123')
+        ind_user = User.objects.create_user(username='ind@ex.com', email='ind@ex.com', password='Password123')
+
+        auth_provider = ServiceProvider.objects.create(
+            user=auth_user,
+            provider_type='authorised',
+            contact_name='Auth Owner',
+            phone='9876543210',
+            business_name='ASUS Official Care',
+            city='Pune',
+            address='1 MG Road',
+            services_summary='Authorised laptop repair',
+            product_categories='Laptop & Computer',
+            supported_brands='ASUS, Dell',
+            verification_status='verified',
+        )
+        asus_auth = BrandAuthorisation.objects.create(provider=auth_provider, brand='ASUS', status='pending')
+        BrandAuthorisation.objects.create(provider=auth_provider, brand='Dell', status='pending')
+
+        ind_provider = ServiceProvider.objects.create(
+            user=ind_user,
+            provider_type='independent',
+            contact_name='Ind Owner',
+            phone='9876543211',
+            business_name='QuickFix Independent',
+            city='Mumbai',
+            address='2 Link Road',
+            services_summary='Multi-brand repairs',
+            product_categories='Laptop & Computer',
+            supported_brands='ASUS, Apple',
+            verification_status='verified',
+        )
+
+        # Admin approves only ASUS brand for auth_provider
+        self.client.force_login(self.staff)
+        self.client.post(
+            reverse('services:admin_provider_list'),
+            {
+                'action': 'brand_decision',
+                'provider_id': str(auth_provider.pk),
+                'brand_auth_id': str(asus_auth.pk),
+                'brand_decision': 'approved',
+            },
+        )
+        self.assertTrue(auth_provider.is_authorised_for_brand('ASUS'))
+        self.assertFalse(auth_provider.is_authorised_for_brand('Dell'))
+        self.assertFalse(ind_provider.is_authorised_for_brand('ASUS'))
+
+        # Customer Find Service Providers filters independently and combined
+        self.client.force_login(self.customer)
+        url = reverse('services:providers')
+        self.assertContains(self.client.get(f'{url}?category=Laptop+%26+Computer&location=Pune'), 'ASUS Official Care')
+        self.assertNotContains(self.client.get(f'{url}?category=Laptop+%26+Computer&location=Pune'), 'QuickFix Independent')
+        self.assertContains(self.client.get(f'{url}?brand=Apple&location=Pune'), 'No matching service providers found')
+
+        # Approved Warranty Claim for ASUS Laptop -> shows ASUS Official Care, NOT QuickFix Independent
+        claim = WarrantyClaim.objects.create(
+            customer=self.customer,
+            product=self.product,
+            issue_reason='Motherboard issue',
+            claim_description='Laptop fails to power on after adapter check.',
+            status='approved',
+            admin_notes='Approved for authorised ASUS repair.',
+        )
+        sr_page = self.client.get(f"{reverse('services:request_create')}?claim={claim.pk}")
+        self.assertContains(sr_page, 'ASUS Official Care')
+        self.assertNotContains(sr_page, 'QuickFix Independent')
+
+        # Independent provider cannot be forced into a warranty claim service request
+        bad_post = self.client.post(
+            reverse('services:request_create'),
+            {
+                'claim_id': str(claim.pk),
+                'product': str(self.product.pk),
+                'provider': str(ind_provider.pk),
+                'issue_description': 'Trying to select independent provider under warranty.',
+            },
+        )
+        self.assertEqual(bad_post.status_code, 200)
+        self.assertEqual(ServiceRequest.objects.filter(warranty_claim=claim).count(), 0)
+
+        # Valid submission with authorised provider succeeds
+        good_post = self.client.post(
+            reverse('services:request_create'),
+            {
+                'claim_id': str(claim.pk),
+                'product': str(self.product.pk),
+                'provider': str(auth_provider.pk),
+                'issue_description': 'Motherboard diagnostic under approved warranty claim.',
+            },
+            follow=True,
+        )
+        self.assertRedirects(good_post, reverse('services:request_list'))
+        sr = ServiceRequest.objects.get(warranty_claim=claim)
+        self.assertEqual(sr.repair_type, 'warranty')
+
+        # Completing the linked warranty service request automatically completes the claim
+        self.client.force_login(auth_user)
+        self.client.post(
+            reverse('services:provider_requests'),
+            {
+                'request_id': str(sr.pk),
+                'status': 'completed',
+                'provider_notes': 'Warranty motherboard replacement completed.',
+            },
+        )
+        claim.refresh_from_db()
+        self.assertEqual(claim.status, 'completed')

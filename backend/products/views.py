@@ -127,6 +127,32 @@ def product_detail(request, pk):
 
 
 @login_required
+def product_edit(request, pk):
+    product = get_object_or_404(Product, pk=pk, owner=request.user)
+    if request.method == 'POST':
+        form = ProductForm(request.POST, request.FILES, instance=product)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'"{product.name}" has been updated.')
+            return redirect('products:detail', pk=product.pk)
+        messages.error(request, 'Please correct the highlighted errors below.')
+    else:
+        form = ProductForm(instance=product)
+
+    return render(
+        request,
+        'customer/product_form.html',
+        {
+            'form': form,
+            'product': product,
+            'is_edit': True,
+            'duration_choices': Product.DURATION_CHOICES,
+            'active_menu': 'products',
+        },
+    )
+
+
+@login_required
 def product_invoice_download(request, pk):
     product = get_object_or_404(Product, pk=pk, owner=request.user)
     if not product.invoice_file:

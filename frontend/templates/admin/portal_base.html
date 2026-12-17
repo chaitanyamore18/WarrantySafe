@@ -43,6 +43,10 @@
                     <i class="bi bi-shop"></i>
                     <span>Provider Management</span>
                 </a>
+                <a href="{% url 'claims:admin_list' %}" class="ws-nav-item {% if active_menu == 'claims' %}active{% endif %}">
+                    <i class="bi bi-file-earmark-medical"></i>
+                    <span>Warranty Claims</span>
+                </a>
             </nav>
         </div>
 

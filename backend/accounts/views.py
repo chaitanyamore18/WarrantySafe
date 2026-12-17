@@ -9,7 +9,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from products.models import Product
 from services.models import ServiceRequest
 
-from .forms import CustomerLoginForm, CustomerRegistrationForm
+from .forms import CustomerLoginForm, CustomerProfileForm, CustomerRegistrationForm
 from .models import CustomerProfile
 
 
@@ -133,3 +133,50 @@ def customer_dashboard(request):
         'active_menu': 'dashboard',
     }
     return render(request, 'customer/dashboard.html', context)
+
+
+@login_required
+def customer_profile(request):
+    profile, _ = CustomerProfile.objects.get_or_create(
+        user=request.user,
+        defaults={
+            'full_name': request.user.get_full_name() or request.user.email or request.user.username,
+            'phone': '',
+            'address': '',
+        },
+    )
+
+    if request.method == 'POST':
+        form = CustomerProfileForm(request.POST)
+        if form.is_valid():
+            data = form.cleaned_data
+            first_name, last_name = _split_full_name(data['full_name'])
+            request.user.first_name = first_name
+            request.user.last_name = last_name
+            request.user.save(update_fields=['first_name', 'last_name'])
+
+            profile.full_name = data['full_name']
+            profile.phone = data['phone']
+            profile.address = data['address']
+            profile.save(update_fields=['full_name', 'phone', 'address', 'updated_at'])
+            messages.success(request, 'Your profile has been updated.')
+            return redirect('accounts:profile')
+        messages.error(request, 'Please correct the highlighted errors below.')
+    else:
+        form = CustomerProfileForm(
+            initial={
+                'full_name': profile.full_name,
+                'phone': profile.phone,
+                'address': profile.address,
+            }
+        )
+
+    return render(
+        request,
+        'customer/profile.html',
+        {
+            'profile': profile,
+            'form': form,
+            'active_menu': 'profile',
+        },
+    )

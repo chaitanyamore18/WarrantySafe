@@ -51,7 +51,15 @@
                             {% endif %}
                         </div>
                     </td>
-                    <td class="py-3">{{ sr.product.name }} ({{ sr.product.model_number }})</td>
+                    <td class="py-3">
+                        <div class="fw-medium text-dark">{{ sr.product.name }} ({{ sr.product.model_number }})</div>
+                        <div class="ws-meta-label mb-0">{{ sr.get_repair_type_display }}</div>
+                        {% if sr.product.invoice_file %}
+                            <a href="{% url 'services:provider_request_invoice' sr.pk %}" target="_blank" rel="noopener" class="ws-link-teal" style="font-size: 0.75rem;">
+                                <i class="bi bi-file-earmark-text me-1"></i>View Purchase Invoice
+                            </a>
+                        {% endif %}
+                    </td>
                     <td class="py-3 text-secondary">{{ sr.issue_description }}</td>
                     <td class="py-3">
                         <span class="ws-status-pill ws-status-pill-inline ws-sr-{{ sr.status }}">

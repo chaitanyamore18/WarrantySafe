@@ -1,13 +1,20 @@
 from django.contrib import admin
 
-from .models import ProviderService, ServiceProvider, ServiceRequest
+from .models import BrandAuthorisation, ProviderService, ServiceProvider, ServiceRequest
 
 
 @admin.register(ServiceProvider)
 class ServiceProviderAdmin(admin.ModelAdmin):
-    list_display = ('business_name', 'contact_name', 'phone', 'city', 'verification_status', 'created_at')
-    list_filter = ('verification_status', 'city')
-    search_fields = ('business_name', 'contact_name', 'supported_brands', 'user__email')
+    list_display = ('business_name', 'provider_type', 'contact_name', 'phone', 'city', 'verification_status', 'created_at')
+    list_filter = ('provider_type', 'verification_status', 'city')
+    search_fields = ('business_name', 'contact_name', 'supported_brands', 'product_categories', 'user__email')
+
+
+@admin.register(BrandAuthorisation)
+class BrandAuthorisationAdmin(admin.ModelAdmin):
+    list_display = ('provider', 'brand', 'status', 'updated_at')
+    list_filter = ('status', 'brand')
+    search_fields = ('provider__business_name', 'brand')
 
 
 @admin.register(ProviderService)

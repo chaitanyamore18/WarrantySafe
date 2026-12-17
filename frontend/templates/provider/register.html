@@ -32,6 +32,18 @@
 
         <div class="ws-card-body">
             <div class="row g-3">
+                <div class="col-12">
+                    <label for="id_provider_type" class="form-label ws-label">Provider Type *</label>
+                    <select name="provider_type" id="id_provider_type" class="form-select ws-select {% if form.provider_type.errors %}is-invalid{% endif %}" required>
+                        <option value="">Select provider type...</option>
+                        {% for value, label in form.fields.provider_type.choices %}
+                            <option value="{{ value }}" {% if form.provider_type.value == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text small">Manufacturer-Authorised providers undergo per-brand verification by the administrator.</div>
+                    {% if form.provider_type.errors %}<div class="invalid-feedback d-block">{{ form.provider_type.errors|striptags }}</div>{% endif %}
+                </div>
+
                 <div class="col-md-6">
                     <label for="id_contact_name" class="form-label ws-label">Contact Name *</label>
                     <input type="text" name="contact_name" id="id_contact_name" value="{{ form.contact_name.value|default:'' }}" placeholder="Full name" class="form-control ws-input ws-input-plain {% if form.contact_name.errors %}is-invalid{% endif %}" required>
@@ -72,6 +84,28 @@
                     <label for="id_address" class="form-label ws-label">Business Address *</label>
                     <input type="text" name="address" id="id_address" value="{{ form.address.value|default:'' }}" placeholder="Street, area, city and postal code" class="form-control ws-input ws-input-plain {% if form.address.errors %}is-invalid{% endif %}" required>
                     {% if form.address.errors %}<div class="invalid-feedback d-block">{{ form.address.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label ws-label">Product Categories *</label>
+                    <div class="row g-2 border rounded-3 p-2 bg-light">
+                        {% for value, label in form.fields.product_categories.choices %}
+                            <div class="col-sm-6 col-md-4">
+                                <div class="form-check">
+                                    <input
+                                        class="form-check-input ws-checkbox"
+                                        type="checkbox"
+                                        name="product_categories"
+                                        value="{{ value }}"
+                                        id="id_cat_{{ forloop.counter }}"
+                                        {% if form.product_categories.value and value in form.product_categories.value %}checked{% endif %}
+                                    >
+                                    <label class="form-check-label small" for="id_cat_{{ forloop.counter }}">{{ label }}</label>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {% if form.product_categories.errors %}<div class="invalid-feedback d-block">{{ form.product_categories.errors|striptags }}</div>{% endif %}
                 </div>
 
                 <div class="col-12">

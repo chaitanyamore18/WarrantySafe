@@ -140,3 +140,46 @@ class CustomerLoginForm(forms.Form):
 
     def get_user(self):
         return self.user_cache
+
+
+class CustomerProfileForm(forms.Form):
+    """Validates customer profile updates (FR-08, FR-09)."""
+
+    full_name = forms.CharField(
+        max_length=150,
+        required=True,
+        error_messages={'required': 'Full name is required.'},
+    )
+    phone = forms.CharField(
+        max_length=20,
+        required=True,
+        error_messages={'required': 'Phone number is required.'},
+    )
+    address = forms.CharField(
+        max_length=300,
+        required=False,
+    )
+
+    def clean_full_name(self):
+        value = self.cleaned_data.get('full_name', '').strip()
+        if not value:
+            raise forms.ValidationError('Full name is required.')
+        if len(value) < 2:
+            raise forms.ValidationError('Full name must be at least 2 characters.')
+        return value
+
+    def clean_phone(self):
+        phone = self.cleaned_data.get('phone', '').strip()
+        if not phone:
+            raise forms.ValidationError('Phone number is required.')
+        if not PHONE_ALLOWED_RE.match(phone):
+            raise forms.ValidationError(
+                'Phone number may contain only digits, spaces, +, -, and parentheses.'
+            )
+        digits = re.sub(r'\D', '', phone)
+        if len(digits) < 10 or len(digits) > 15:
+            raise forms.ValidationError('Phone number must contain between 10 and 15 digits.')
+        return phone
+
+    def clean_address(self):
+        return self.cleaned_data.get('address', '').strip()

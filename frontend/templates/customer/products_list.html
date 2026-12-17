@@ -168,6 +168,11 @@
                                 <i class="bi bi-eye me-2"></i>View Details
                             </a>
                         </li>
+                        <li>
+                            <a class="dropdown-item" href="{% url 'products:edit' product.pk %}">
+                                <i class="bi bi-pencil me-2"></i>Edit Product
+                            </a>
+                        </li>
                         {% if product.invoice_file %}
                         <li>
                             <a class="dropdown-item" href="{% url 'products:invoice' product.pk %}?download=1">

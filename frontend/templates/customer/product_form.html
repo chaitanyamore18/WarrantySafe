@@ -1,20 +1,20 @@
 {% extends 'customer/portal_base.html' %}
 
-{% block title %}Add New Product | WarrantySafe{% endblock %}
-{% block page_heading %}Add New Product{% endblock %}
+{% block title %}{% if is_edit %}Edit Product{% else %}Add New Product{% endif %} | WarrantySafe{% endblock %}
+{% block page_heading %}{% if is_edit %}Edit Product{% else %}Add New Product{% endif %}{% endblock %}
 
 {% block portal_content %}
 <div class="ws-product-form-wrapper">
-    <a href="{% url 'products:list' %}" class="d-inline-flex align-items-center gap-1 small text-secondary text-decoration-none mb-2">
-        <i class="bi bi-arrow-left"></i> Back to My Products
+    <a href="{% if is_edit %}{% url 'products:detail' product.pk %}{% else %}{% url 'products:list' %}{% endif %}" class="d-inline-flex align-items-center gap-1 small text-secondary text-decoration-none mb-2">
+        <i class="bi bi-arrow-left"></i> {% if is_edit %}Back to Product Details{% else %}Back to My Products{% endif %}
     </a>
 
     <div class="mb-4">
-        <h2 class="ws-section-hero mb-1">Register a New Product</h2>
+        <h2 class="ws-section-hero mb-1">{% if is_edit %}Edit Product{% else %}Register a New Product{% endif %}</h2>
         <p class="ws-page-subtitle mb-0">Add product and warranty details to keep your coverage organized.</p>
     </div>
 
-    <form method="post" action="{% url 'products:create' %}" enctype="multipart/form-data" class="ws-card" novalidate>
+    <form method="post" action="{% if is_edit %}{% url 'products:edit' product.pk %}{% else %}{% url 'products:create' %}{% endif %}" enctype="multipart/form-data" class="ws-card" novalidate>
         {% csrf_token %}
 
         <!-- Card Header -->
@@ -114,7 +114,7 @@
                         type="date"
                         name="purchase_date"
                         id="id_purchase_date"
-                        value="{{ form.purchase_date.value|default:'' }}"
+                        value="{% if form.purchase_date.value.isoformat %}{{ form.purchase_date.value|date:'Y-m-d' }}{% else %}{{ form.purchase_date.value|default:'' }}{% endif %}"
                         class="form-control ws-input ws-input-plain {% if form.purchase_date.errors %}is-invalid{% endif %}"
                         required
                     >
@@ -129,7 +129,7 @@
                         type="date"
                         name="warranty_start_date"
                         id="id_warranty_start_date"
-                        value="{{ form.warranty_start_date.value|default:'' }}"
+                        value="{% if form.warranty_start_date.value.isoformat %}{{ form.warranty_start_date.value|date:'Y-m-d' }}{% else %}{{ form.warranty_start_date.value|default:'' }}{% endif %}"
                         class="form-control ws-input ws-input-plain {% if form.warranty_start_date.errors %}is-invalid{% endif %}"
                         required
                     >
@@ -166,7 +166,7 @@
                         type="date"
                         name="warranty_expiry_date"
                         id="id_warranty_expiry_date"
-                        value="{{ form.warranty_expiry_date.value|default:'' }}"
+                        value="{% if form.warranty_expiry_date.value.isoformat %}{{ form.warranty_expiry_date.value|date:'Y-m-d' }}{% else %}{{ form.warranty_expiry_date.value|default:'' }}{% endif %}"
                         class="form-control ws-input ws-input-plain {% if form.warranty_expiry_date.errors %}is-invalid{% endif %}"
                     >
                     {% if form.warranty_expiry_date.errors %}
@@ -233,8 +233,8 @@
 
         <!-- Card Footer -->
         <div class="ws-card-footer d-flex align-items-center justify-content-end gap-2">
-            <a href="{% url 'products:list' %}" class="btn ws-btn-outline">Cancel</a>
-            <button type="submit" class="btn ws-btn-primary">Register Product</button>
+            <a href="{% if is_edit %}{% url 'products:detail' product.pk %}{% else %}{% url 'products:list' %}{% endif %}" class="btn ws-btn-outline">Cancel</a>
+            <button type="submit" class="btn ws-btn-primary">{% if is_edit %}Save Changes{% else %}Register Product{% endif %}</button>
         </div>
     </form>
 </div>

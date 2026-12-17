@@ -57,3 +57,25 @@ class WarrantyClaimForm(forms.ModelForm):
         if doc.size > MAX_INVOICE_BYTES:
             raise forms.ValidationError('Supporting document must be 10 MB or smaller.')
         return doc
+
+
+class AdminClaimUpdateForm(forms.Form):
+    """Validates administrator status updates and remarks on warranty claims."""
+
+    status = forms.ChoiceField(
+        choices=[
+            ('pending', 'Pending'),
+            ('under_review', 'Under Review'),
+            ('approved', 'Approved'),
+            ('rejected', 'Rejected'),
+        ],
+        required=True,
+    )
+    admin_notes = forms.CharField(
+        required=False,
+        max_length=1000,
+        widget=forms.Textarea,
+    )
+
+    def clean_admin_notes(self):
+        return self.cleaned_data.get('admin_notes', '').strip()

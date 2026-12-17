@@ -85,11 +85,19 @@
             <tbody>
                 {% for sr in service_requests %}
                 <tr>
-                    <td class="ps-4 py-3 fw-semibold text-dark">{{ sr.reference_code }}</td>
+                    <td class="ps-4 py-3 fw-semibold text-dark">
+                        {{ sr.reference_code }}
+                        <div class="ws-meta-label mb-0">{{ sr.get_repair_type_display }}</div>
+                    </td>
                     <td class="py-3">
                         <a href="{% url 'products:detail' sr.product.pk %}" class="text-dark fw-medium text-decoration-none">{{ sr.product.name }}</a>
                     </td>
-                    <td class="py-3 text-dark">{{ sr.provider.business_name }}</td>
+                    <td class="py-3 text-dark">
+                        {{ sr.provider.business_name }}
+                        <div class="ws-meta-label mb-0">
+                            {% if sr.provider.is_authorised_provider %}Manufacturer-Authorised{% else %}Independent Provider{% endif %}
+                        </div>
+                    </td>
                     <td class="py-3 text-secondary">
                         {{ sr.issue_description|truncatechars:70 }}
                         {% if sr.provider_notes %}

@@ -6,20 +6,20 @@
 {% block portal_content %}
 <div class="mb-4">
     <h2 class="ws-section-hero mb-1">Find Service Providers</h2>
-    <p class="ws-page-subtitle mb-0">Discover qualified independent service professionals for your products.</p>
+    <p class="ws-page-subtitle mb-0">Discover verified manufacturer-authorised and independent service professionals.</p>
 </div>
 
 <!-- Search & Filter Bar -->
 <form method="get" action="{% url 'services:providers' %}" class="ws-card p-3 mb-4">
     <div class="row g-2 align-items-center">
-        <div class="col-lg-4">
+        <div class="col-lg-3">
             <div class="ws-input-group">
                 <span class="ws-input-icon" aria-hidden="true"><i class="bi bi-search"></i></span>
                 <input
                     type="search"
                     name="q"
                     value="{{ filters.q }}"
-                    placeholder="Search provider or business name..."
+                    placeholder="Search provider, brand or service..."
                     class="form-control ws-input"
                 >
             </div>
@@ -49,8 +49,15 @@
             </select>
         </div>
         <div class="col-6 col-lg-2">
-            <button type="submit" class="btn ws-btn-primary w-100" style="height: 44px;">
-                <i class="bi bi-search me-1"></i>Search
+            <select name="provider_type" class="form-select ws-select">
+                <option value="">All Types</option>
+                <option value="authorised" {% if filters.provider_type == 'authorised' %}selected{% endif %}>Manufacturer-Authorised</option>
+                <option value="independent" {% if filters.provider_type == 'independent' %}selected{% endif %}>Independent</option>
+            </select>
+        </div>
+        <div class="col-12 col-lg-1">
+            <button type="submit" class="btn ws-btn-primary w-100 px-2" style="height: 44px;" aria-label="Search providers">
+                <i class="bi bi-search"></i>
             </button>
         </div>
     </div>
@@ -59,9 +66,12 @@
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <div class="small">
         <strong class="text-dark">Service Providers</strong>
-        <span class="text-secondary ms-2">{{ providers|length }} verified provider{{ providers|length|pluralize }}</span>
+        <span class="text-secondary ms-2">{{ providers|length }} matching verified provider{{ providers|length|pluralize }}</span>
+        {% if has_active_filters %}
+            <a href="{% url 'services:providers' %}" class="ws-link-teal ms-3 text-decoration-none">Reset filters</a>
+        {% endif %}
     </div>
-    <span class="small text-secondary">Verification indicates platform-verified business information.</span>
+    <span class="small text-secondary">Authorised status reflects admin-verified manufacturer brand approval.</span>
 </div>
 
 {% if providers %}
@@ -69,7 +79,7 @@
     {% for provider in providers %}
     <div class="col-md-6 col-xl-4">
         <div class="ws-card p-4 h-100 d-flex flex-column">
-            <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+            <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
                 <div class="d-flex align-items-center gap-3">
                     <span class="ws-provider-avatar">{{ provider.initials }}</span>
                     <div>
@@ -84,9 +94,36 @@
                 </span>
             </div>
 
+            <div class="mb-3">
+                {% if provider.is_authorised_provider and provider.approved_brands_list %}
+                    <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">
+                        <i class="bi bi-patch-check me-1"></i>Manufacturer-Authorised
+                    </span>
+                {% elif provider.is_authorised_provider %}
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                        Authorisation Pending Brand Review
+                    </span>
+                {% else %}
+                    <span class="badge bg-secondary-subtle text-secondary-emphasis border">
+                        Independent Provider
+                    </span>
+                {% endif %}
+            </div>
+
             <p class="small text-secondary mb-3">{{ provider.services_summary }}</p>
 
-            <div class="mb-3">
+            {% if provider.is_authorised_provider and provider.approved_brands_list %}
+            <div class="mb-2">
+                <div class="ws-meta-label mb-1">Authorised brands</div>
+                <div class="d-flex flex-wrap gap-1">
+                    {% for brand in provider.approved_brands_list %}
+                        <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle fw-normal">{{ brand }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="mb-2">
                 <div class="ws-meta-label mb-1">Supported brands</div>
                 <div class="d-flex flex-wrap gap-1">
                     {% for brand in provider.brand_list %}
@@ -94,6 +131,13 @@
                     {% endfor %}
                 </div>
             </div>
+
+            {% if provider.category_list %}
+            <div class="mb-3">
+                <div class="ws-meta-label mb-1">Categories</div>
+                <div class="small text-dark">{{ provider.category_list|join:" · " }}</div>
+            </div>
+            {% endif %}
 
             <div class="small text-secondary mb-3">
                 <i class="bi bi-geo-alt me-1"></i>{{ provider.address }}
@@ -111,10 +155,13 @@
 </div>
 {% else %}
 <div class="ws-card p-5 text-center">
-    <h3 class="h6 fw-semibold text-dark mb-1">No verified service providers found</h3>
-    <p class="small text-secondary mb-0">
-        Try adjusting your filters or check back once an administrator verifies registered service providers.
+    <h3 class="h6 fw-semibold text-dark mb-1">No matching service providers found</h3>
+    <p class="small text-secondary mb-3">
+        No verified providers matched your selected brand, category, location, or search query.
     </p>
+    {% if has_active_filters %}
+        <a href="{% url 'services:providers' %}" class="btn btn-sm ws-btn-outline">Clear Filters</a>
+    {% endif %}
 </div>
 {% endif %}
 {% endblock %}

@@ -29,6 +29,25 @@
         <p class="small text-dark mb-0">{{ claim.claim_description|linebreaksbr }}</p>
     </div>
 
+    {% if claim.admin_notes %}
+    <div class="alert alert-light border mt-3 mb-0 small">
+        <div class="ws-meta-label mb-1">Administrator Remarks</div>
+        <div class="text-dark">{{ claim.admin_notes|linebreaksbr }}</div>
+    </div>
+    {% endif %}
+
+    {% if claim.status == 'approved' %}
+    <div class="alert alert-success border mt-3 mb-0 d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+        <div>
+            <strong>Claim Approved (Platform Review):</strong> You can now submit a manufacturer warranty service request for {{ claim.product.name }}.
+            <span class="d-block text-secondary mt-1">Note: Platform review does not replace official manufacturer warranty confirmation.</span>
+        </div>
+        <a href="{% url 'services:request_create' %}?claim={{ claim.pk }}" class="btn btn-sm ws-btn-primary">
+            Proceed to Service Request <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+    {% endif %}
+
     {% if claim.supporting_document %}
     <div class="mt-4">
         <div class="ws-meta-label mb-2">Supporting Document</div>
