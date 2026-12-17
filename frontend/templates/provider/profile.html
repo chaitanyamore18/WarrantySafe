@@ -1,0 +1,62 @@
+{% extends 'provider/portal_base.html' %}
+
+{% block title %}Business Profile | WarrantySafe{% endblock %}
+{% block page_heading %}Business Profile{% endblock %}
+
+{% block provider_content %}
+<div class="ws-product-form-wrapper">
+    <div class="mb-4">
+        <h2 class="ws-section-hero mb-1">Business Profile</h2>
+        <p class="ws-page-subtitle mb-0">Keep your contact details, address, and supported brands up to date.</p>
+    </div>
+
+    <form method="post" class="ws-card" novalidate>
+        {% csrf_token %}
+        <div class="ws-card-header">
+            <h3 class="h6 fw-semibold mb-0 text-dark">Provider Information</h3>
+        </div>
+        <div class="ws-card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="id_contact_name" class="form-label ws-label">Contact Name *</label>
+                    <input type="text" name="contact_name" id="id_contact_name" value="{{ form.contact_name.value|default:'' }}" class="form-control ws-input ws-input-plain {% if form.contact_name.errors %}is-invalid{% endif %}" required>
+                    {% if form.contact_name.errors %}<div class="invalid-feedback d-block">{{ form.contact_name.errors|striptags }}</div>{% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label for="id_phone" class="form-label ws-label">Phone Number *</label>
+                    <input type="tel" name="phone" id="id_phone" value="{{ form.phone.value|default:'' }}" class="form-control ws-input ws-input-plain {% if form.phone.errors %}is-invalid{% endif %}" required>
+                    {% if form.phone.errors %}<div class="invalid-feedback d-block">{{ form.phone.errors|striptags }}</div>{% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label for="id_business_name" class="form-label ws-label">Business Name *</label>
+                    <input type="text" name="business_name" id="id_business_name" value="{{ form.business_name.value|default:'' }}" class="form-control ws-input ws-input-plain {% if form.business_name.errors %}is-invalid{% endif %}" required>
+                    {% if form.business_name.errors %}<div class="invalid-feedback d-block">{{ form.business_name.errors|striptags }}</div>{% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label for="id_city" class="form-label ws-label">City / Location *</label>
+                    <input type="text" name="city" id="id_city" value="{{ form.city.value|default:'' }}" class="form-control ws-input ws-input-plain {% if form.city.errors %}is-invalid{% endif %}" required>
+                    {% if form.city.errors %}<div class="invalid-feedback d-block">{{ form.city.errors|striptags }}</div>{% endif %}
+                </div>
+                <div class="col-12">
+                    <label for="id_supported_brands" class="form-label ws-label">Supported Brands *</label>
+                    <input type="text" name="supported_brands" id="id_supported_brands" value="{{ form.supported_brands.value|default:'' }}" class="form-control ws-input ws-input-plain {% if form.supported_brands.errors %}is-invalid{% endif %}" required>
+                    {% if form.supported_brands.errors %}<div class="invalid-feedback d-block">{{ form.supported_brands.errors|striptags }}</div>{% endif %}
+                </div>
+                <div class="col-12">
+                    <label for="id_address" class="form-label ws-label">Business Address *</label>
+                    <input type="text" name="address" id="id_address" value="{{ form.address.value|default:'' }}" class="form-control ws-input ws-input-plain {% if form.address.errors %}is-invalid{% endif %}" required>
+                    {% if form.address.errors %}<div class="invalid-feedback d-block">{{ form.address.errors|striptags }}</div>{% endif %}
+                </div>
+                <div class="col-12">
+                    <label for="id_services_summary" class="form-label ws-label">Services Offered *</label>
+                    <textarea name="services_summary" id="id_services_summary" rows="3" class="form-control {% if form.services_summary.errors %}is-invalid{% endif %}" required>{{ form.services_summary.value|default:'' }}</textarea>
+                    {% if form.services_summary.errors %}<div class="invalid-feedback d-block">{{ form.services_summary.errors|striptags }}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="ws-card-footer d-flex justify-content-end">
+            <button type="submit" class="btn ws-btn-primary">Save Profile</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

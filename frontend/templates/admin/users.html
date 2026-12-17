@@ -1,0 +1,109 @@
+{% extends 'admin/portal_base.html' %}
+
+{% block title %}User Management | WarrantySafe{% endblock %}
+{% block page_heading %}User Management{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+    <h2 class="ws-section-hero mb-1">User Management</h2>
+    <p class="ws-page-subtitle mb-0">View and manage registered WarrantySafe customers.</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="ws-kpi-card">
+            <div class="ws-kpi-label">Total Customers</div>
+            <div class="ws-kpi-value">{{ stats.total }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="ws-kpi-card">
+            <div class="ws-kpi-label">Active Accounts</div>
+            <div class="ws-kpi-value">{{ stats.active }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="ws-kpi-card">
+            <div class="ws-kpi-label">Suspended Accounts</div>
+            <div class="ws-kpi-value">{{ stats.suspended }}</div>
+        </div>
+    </div>
+</div>
+
+<form method="get" class="ws-card p-3 mb-4">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-8">
+            <div class="ws-input-group">
+                <span class="ws-input-icon" aria-hidden="true"><i class="bi bi-search"></i></span>
+                <input type="search" name="q" value="{{ filters.q }}" placeholder="Search customers by name or email..." class="form-control ws-input">
+            </div>
+        </div>
+        <div class="col-md-4">
+            <select name="status" class="form-select ws-select" onchange="this.form.submit()">
+                <option value="">All Statuses</option>
+                <option value="active" {% if filters.status == 'active' %}selected{% endif %}>Active</option>
+                <option value="suspended" {% if filters.status == 'suspended' %}selected{% endif %}>Suspended</option>
+            </select>
+        </div>
+    </div>
+</form>
+
+<div class="ws-card">
+    <div class="ws-card-header">
+        <h3 class="h6 fw-semibold mb-0 text-dark">Registered Customers ({{ customers|length }})</h3>
+    </div>
+    {% if customers %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light text-secondary text-uppercase" style="font-size: 0.72rem;">
+                <tr>
+                    <th class="ps-4 py-3">Customer</th>
+                    <th class="py-3">Contact</th>
+                    <th class="py-3">Joined</th>
+                    <th class="py-3">Products</th>
+                    <th class="py-3">Status</th>
+                    <th class="pe-4 py-3 text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in customers %}
+                <tr>
+                    <td class="ps-4 py-3">
+                        <div class="fw-semibold text-dark">
+                            {% if u.customer_profile %}{{ u.customer_profile.full_name }}{% else %}{{ u.get_full_name|default:u.username }}{% endif %}
+                        </div>
+                        <div class="text-secondary">{{ u.email|default:u.username }}</div>
+                    </td>
+                    <td class="py-3 text-secondary">
+                        {% if u.customer_profile %}{{ u.customer_profile.phone }}{% else %}&mdash;{% endif %}
+                    </td>
+                    <td class="py-3 text-secondary">{{ u.date_joined|date:"j M Y" }}</td>
+                    <td class="py-3 fw-semibold">{{ u.products.count }}</td>
+                    <td class="py-3">
+                        {% if u.is_active %}
+                            <span class="ws-status-pill ws-status-pill-inline ws-status-active"><span class="ws-status-dot"></span>Active</span>
+                        {% else %}
+                            <span class="ws-status-pill ws-status-pill-inline ws-status-expired"><span class="ws-status-dot"></span>Suspended</span>
+                        {% endif %}
+                    </td>
+                    <td class="pe-4 py-3 text-end">
+                        <form method="post" class="mb-0">
+                            {% csrf_token %}
+                            <input type="hidden" name="user_id" value="{{ u.pk }}">
+                            {% if u.is_active %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2">Suspend</button>
+                            {% else %}
+                                <button type="submit" class="btn btn-sm btn-outline-success py-1 px-2">Activate</button>
+                            {% endif %}
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-4 text-center small text-secondary">No customers found.</div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+
+{% block title %}Customer Registration | WarrantySafe{% endblock %}
+{% block body_class %}ws-body d-flex flex-column min-vh-100{% endblock %}
+{% block brand_subtitle %}CUSTOMER REGISTRATION{% endblock %}
+
+{% block header_actions %}
+<span class="ws-topbar-prompt">
+    Already have an account?
+    <a href="{% url 'accounts:login' %}" class="ws-topbar-link text-decoration-none fw-semibold ms-1">Sign in</a>
+</span>
+{% endblock %}
+
+{% block main_class %}flex-grow-1 py-4 py-md-5 px-3{% endblock %}
+
+{% block content %}
+<div class="ws-register-wrapper mx-auto">
+    <div class="mb-4">
+        <p class="ws-eyebrow mb-1">CREATE CUSTOMER ACCOUNT</p>
+        <h1 class="ws-page-title mb-2">Start protecting your products</h1>
+        <p class="ws-page-subtitle mb-0">
+            Create your WarrantySafe account to register products, track coverage and manage service requests.
+        </p>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div
+                class="alert alert-{% if 'error' in message.tags %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show py-2 px-3 small mb-3"
+                role="alert"
+            >
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="post" action="{% url 'accounts:register' %}" class="ws-card" novalidate>
+        {% csrf_token %}
+
+        <!-- Card Header -->
+        <div class="ws-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-card-icon" aria-hidden="true">
+                    <i class="bi bi-person"></i>
+                </span>
+                <div>
+                    <h2 class="h6 fw-semibold mb-0 text-dark">Account Information</h2>
+                    <p class="small text-secondary mb-0">Enter your personal and contact details.</p>
+                </div>
+            </div>
+            <span class="small text-secondary">Required fields *</span>
+        </div>
+
+        <!-- Card Body -->
+        <div class="ws-card-body">
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger py-2 px-3 small mb-3" role="alert">
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="id_full_name" class="form-label ws-label">Full Name *</label>
+                    <div class="ws-input-group">
+                        <span class="ws-input-icon" aria-hidden="true">
+                            <i class="bi bi-person"></i>
+                        </span>
+                        <input
+                            type="text"
+                            name="full_name"
+                            id="id_full_name"
+                            value="{{ form.full_name.value|default:'' }}"
+                            placeholder="Enter your full name"
+                            autocomplete="name"
+                            class="form-control ws-input {% if form.full_name.errors %}is-invalid{% endif %}"
+                            required
+                        >
+                    </div>
+                    {% if form.full_name.errors %}
+                        <div class="invalid-feedback d-block">
+                            {{ form.full_name.errors|striptags }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_email" class="form-label ws-label">Email Address *</label>
+                    <div class="ws-input-group">
+                        <span class="ws-input-icon" aria-hidden="true">
+                            <i class="bi bi-envelope"></i>
+                        </span>
+                        <input
+                            type="email"
+                            name="email"
+                            id="id_email"
+                            value="{{ form.email.value|default:'' }}"
+                            placeholder="name@example.com"
+                            autocomplete="email"
+                            class="form-control ws-input {% if form.email.errors %}is-invalid{% endif %}"
+                            required
+                        >
+                    </div>
+                    {% if form.email.errors %}
+                        <div class="invalid-feedback d-block">
+                            {{ form.email.errors|striptags }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_phone" class="form-label ws-label">Phone Number *</label>
+                    <div class="ws-input-group">
+                        <span class="ws-input-icon" aria-hidden="true">
+                            <i class="bi bi-telephone"></i>
+                        </span>
+                        <input
+                            type="tel"
+                            name="phone"
+                            id="id_phone"
+                            value="{{ form.phone.value|default:'' }}"
+                            placeholder="+91 98765 43210"
+                            autocomplete="tel"
+                            class="form-control ws-input {% if form.phone.errors %}is-invalid{% endif %}"
+                            required
+                        >
+                    </div>
+                    {% if form.phone.errors %}
+                        <div class="invalid-feedback d-block">
+                            {{ form.phone.errors|striptags }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_password" class="form-label ws-label">Password *</label>
+                    <div class="ws-input-group">
+                        <span class="ws-input-icon" aria-hidden="true">
+                            <i class="bi bi-lock"></i>
+                        </span>
+                        <input
+                            type="password"
+                            name="password"
+                            id="id_password"
+                            placeholder="Minimum 8 characters"
+                            autocomplete="new-password"
+                            class="form-control ws-input ws-input-has-toggle {% if form.password.errors %}is-invalid{% endif %}"
+                            required
+                        >
+                        <button
+                            type="button"
+                            class="ws-password-toggle"
+                            data-toggle-password="id_password"
+                            aria-label="Show password"
+                        >
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    {% if form.password.errors %}
+                        <div class="invalid-feedback d-block">
+                            {{ form.password.errors|striptags }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_confirm_password" class="form-label ws-label">Confirm Password *</label>
+                    <div class="ws-input-group">
+                        <span class="ws-input-icon" aria-hidden="true">
+                            <i class="bi bi-lock"></i>
+                        </span>
+                        <input
+                            type="password"
+                            name="confirm_password"
+                            id="id_confirm_password"
+                            placeholder="Re-enter your password"
+                            autocomplete="new-password"
+                            class="form-control ws-input ws-input-has-toggle {% if form.confirm_password.errors %}is-invalid{% endif %}"
+                            required
+                        >
+                        <button
+                            type="button"
+                            class="ws-password-toggle"
+                            data-toggle-password="id_confirm_password"
+                            aria-label="Show confirm password"
+                        >
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    {% if form.confirm_password.errors %}
+                        <div class="invalid-feedback d-block">
+                            {{ form.confirm_password.errors|striptags }}
+                        </div>
+                    {% endif %}
+                    <div id="passwordMatchHint" class="form-text small d-none"></div>
+                </div>
+
+                <div class="col-12">
+                    <label for="id_address" class="form-label ws-label">Address</label>
+                    <div class="ws-input-group">
+                        <span class="ws-input-icon" aria-hidden="true">
+                            <i class="bi bi-geo-alt"></i>
+                        </span>
+                        <input
+                            type="text"
+                            name="address"
+                            id="id_address"
+                            value="{{ form.address.value|default:'' }}"
+                            placeholder="Street, city, state and postal code"
+                            autocomplete="street-address"
+                            class="form-control ws-input {% if form.address.errors %}is-invalid{% endif %}"
+                        >
+                    </div>
+                    {% if form.address.errors %}
+                        <div class="invalid-feedback d-block">
+                            {{ form.address.errors|striptags }}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Card Footer -->
+        <div class="ws-card-footer d-flex align-items-center justify-content-end gap-2">
+            <a href="{% url 'accounts:login' %}" class="btn ws-btn-outline">Cancel</a>
+            <button type="submit" class="btn ws-btn-primary">Create Account</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

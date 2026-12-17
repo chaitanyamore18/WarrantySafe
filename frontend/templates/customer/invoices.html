@@ -1,0 +1,228 @@
+{% extends 'customer/portal_base.html' %}
+
+{% block title %}Invoices | WarrantySafe{% endblock %}
+{% block page_heading %}Invoices{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
+    <div>
+        <h2 class="ws-section-hero mb-1">Invoice Management</h2>
+        <p class="ws-page-subtitle mb-0">Store and manage purchase invoices and warranty documents.</p>
+    </div>
+    {% if has_products %}
+        <button
+            type="button"
+            class="btn ws-btn-primary"
+            data-bs-toggle="modal"
+            data-bs-target="#uploadInvoiceModal"
+        >
+            <i class="bi bi-plus-lg me-1"></i>Upload New Invoice
+        </button>
+    {% else %}
+        <a href="{% url 'products:create' %}" class="btn ws-btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Add Product with Invoice
+        </a>
+    {% endif %}
+</div>
+
+<!-- 3 KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="ws-kpi-card">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-teal"><i class="bi bi-file-earmark-text"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Total Documents</div>
+                    <div class="ws-kpi-value">{{ total_documents }}</div>
+                    <div class="ws-kpi-sub">Across {{ total_products_count }} product{{ total_products_count|pluralize }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="ws-kpi-card">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-green"><i class="bi bi-upload"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Uploaded This Year</div>
+                    <div class="ws-kpi-value">{{ uploaded_this_year }}</div>
+                    <div class="ws-kpi-sub">
+                        {% if latest_upload_date %}
+                            Latest on {{ latest_upload_date|date:"j M" }}
+                        {% else %}
+                            No uploads yet
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="ws-kpi-card">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-slate"><i class="bi bi-shield-check"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Storage Used</div>
+                    <div class="ws-kpi-value">{{ storage_used }}</div>
+                    <div class="ws-kpi-sub">Secure document storage</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Uploaded Documents Table -->
+<div class="ws-card">
+    <div class="ws-card-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div>
+            <h3 class="h6 fw-semibold mb-0 text-dark">Uploaded Documents</h3>
+            <p class="small text-secondary mb-0">Invoices and supporting purchase records</p>
+        </div>
+
+        <form method="get" action="{% url 'products:invoices' %}" class="mb-0" style="min-width: 240px;">
+            <div class="ws-input-group">
+                <span class="ws-input-icon" aria-hidden="true"><i class="bi bi-search"></i></span>
+                <input
+                    type="search"
+                    name="q"
+                    value="{{ search_query }}"
+                    placeholder="Search documents..."
+                    class="form-control ws-input"
+                    style="height: 38px;"
+                >
+            </div>
+        </form>
+    </div>
+
+    {% if invoices %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light text-secondary text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.05em;">
+                <tr>
+                    <th class="ps-4 py-3">Document</th>
+                    <th class="py-3">Related Product</th>
+                    <th class="py-3">Type</th>
+                    <th class="py-3">Upload Date</th>
+                    <th class="pe-4 py-3 text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in invoices %}
+                <tr>
+                    <td class="ps-4 py-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="ws-pdf-badge">
+                                {% if '.pdf' in item.invoice_filename|lower %}PDF{% else %}IMG{% endif %}
+                            </span>
+                            <div>
+                                <div class="fw-semibold text-dark">{{ item.invoice_filename }}</div>
+                                <div class="text-secondary" style="font-size: 0.75rem;">{{ item.invoice_size_display }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3">
+                        <a href="{% url 'products:detail' item.pk %}" class="fw-medium text-dark text-decoration-none">
+                            {{ item.name }}
+                        </a>
+                    </td>
+                    <td class="py-3 text-secondary">Purchase Invoice</td>
+                    <td class="py-3 text-secondary">{{ item.updated_at|date:"j M Y" }}</td>
+                    <td class="pe-4 py-3 text-end">
+                        <div class="d-inline-flex align-items-center gap-2">
+                            <a href="{% url 'products:invoice' item.pk %}" target="_blank" rel="noopener" class="btn btn-sm ws-btn-outline py-1 px-2">View</a>
+                            <a href="{% url 'products:invoice' item.pk %}?download=1" class="btn btn-sm ws-btn-outline py-1 px-2">
+                                <i class="bi bi-download me-1"></i>Download
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-5 text-center">
+        <div class="ws-card-icon mx-auto mb-3">
+            <i class="bi bi-file-earmark-text"></i>
+        </div>
+        <h4 class="h6 fw-semibold text-dark mb-1">No invoices uploaded yet</h4>
+        <p class="small text-secondary mb-3">
+            Upload a purchase invoice or receipt when adding a product, or attach one to an existing product.
+        </p>
+        {% if has_products %}
+            <button type="button" class="btn ws-btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadInvoiceModal">
+                <i class="bi bi-upload me-1"></i>Upload Invoice
+            </button>
+        {% else %}
+            <a href="{% url 'products:create' %}" class="btn ws-btn-primary btn-sm">Add Product</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+{% if has_products %}
+<!-- Upload Invoice Modal -->
+<div class="modal fade" id="uploadInvoiceModal" tabindex="-1" aria-labelledby="uploadInvoiceModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" action="{% url 'products:invoices' %}" enctype="multipart/form-data" class="modal-content border-0 shadow" novalidate>
+            {% csrf_token %}
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fs-6 fw-semibold" id="uploadInvoiceModalLabel">Upload Product Invoice</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="id_product" class="form-label ws-label">Registered Product *</label>
+                    <select name="product" id="id_product" class="form-select ws-select {% if upload_form.product.errors %}is-invalid{% endif %}" required>
+                        <option value="">Select a product...</option>
+                        {% for p in upload_form.fields.product.queryset %}
+                            <option value="{{ p.pk }}" {% if upload_form.product.value|stringformat:"s" == p.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ p.name }} ({{ p.model_number }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% if upload_form.product.errors %}
+                        <div class="invalid-feedback d-block">{{ upload_form.product.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-2">
+                    <label for="id_modal_invoice_file" class="form-label ws-label">Invoice Document *</label>
+                    <input
+                        type="file"
+                        name="invoice_file"
+                        id="id_modal_invoice_file"
+                        accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+                        class="form-control {% if upload_form.invoice_file.errors %}is-invalid{% endif %}"
+                        required
+                    >
+                    <div class="form-text small">Accepted: PDF, JPG, PNG, WEBP (max 10 MB).</div>
+                    {% if upload_form.invoice_file.errors %}
+                        <div class="invalid-feedback d-block">{{ upload_form.invoice_file.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn ws-btn-outline btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn ws-btn-primary btn-sm">Upload Invoice</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if upload_form.errors %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const modalEl = document.getElementById("uploadInvoiceModal");
+    if (modalEl && window.bootstrap) {
+        new window.bootstrap.Modal(modalEl).show();
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

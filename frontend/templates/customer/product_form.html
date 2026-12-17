@@ -1,0 +1,241 @@
+{% extends 'customer/portal_base.html' %}
+
+{% block title %}Add New Product | WarrantySafe{% endblock %}
+{% block page_heading %}Add New Product{% endblock %}
+
+{% block portal_content %}
+<div class="ws-product-form-wrapper">
+    <a href="{% url 'products:list' %}" class="d-inline-flex align-items-center gap-1 small text-secondary text-decoration-none mb-2">
+        <i class="bi bi-arrow-left"></i> Back to My Products
+    </a>
+
+    <div class="mb-4">
+        <h2 class="ws-section-hero mb-1">Register a New Product</h2>
+        <p class="ws-page-subtitle mb-0">Add product and warranty details to keep your coverage organized.</p>
+    </div>
+
+    <form method="post" action="{% url 'products:create' %}" enctype="multipart/form-data" class="ws-card" novalidate>
+        {% csrf_token %}
+
+        <!-- Card Header -->
+        <div class="ws-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-card-icon" aria-hidden="true">
+                    <i class="bi bi-shield-check"></i>
+                </span>
+                <div>
+                    <h3 class="h6 fw-semibold mb-0 text-dark">Product Information</h3>
+                    <p class="small text-secondary mb-0">Enter the details exactly as shown on your purchase document.</p>
+                </div>
+            </div>
+            <span class="small text-secondary">Required fields *</span>
+        </div>
+
+        <!-- Card Body -->
+        <div class="ws-card-body">
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger py-2 px-3 small mb-3" role="alert">
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="id_name" class="form-label ws-label">Product Name *</label>
+                    <input
+                        type="text"
+                        name="name"
+                        id="id_name"
+                        value="{{ form.name.value|default:'' }}"
+                        placeholder="e.g. ASUS TUF Gaming Laptop"
+                        class="form-control ws-input ws-input-plain {% if form.name.errors %}is-invalid{% endif %}"
+                        required
+                    >
+                    {% if form.name.errors %}
+                        <div class="invalid-feedback d-block">{{ form.name.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_brand" class="form-label ws-label">Brand *</label>
+                    <select
+                        name="brand"
+                        id="id_brand"
+                        class="form-select ws-select {% if form.brand.errors %}is-invalid{% endif %}"
+                        required
+                    >
+                        {% for value, label in form.fields.brand.choices %}
+                            <option value="{{ value }}" {% if form.brand.value == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if form.brand.errors %}
+                        <div class="invalid-feedback d-block">{{ form.brand.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_category" class="form-label ws-label">Product Category *</label>
+                    <select
+                        name="category"
+                        id="id_category"
+                        class="form-select ws-select {% if form.category.errors %}is-invalid{% endif %}"
+                        required
+                    >
+                        {% for value, label in form.fields.category.choices %}
+                            <option value="{{ value }}" {% if form.category.value == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if form.category.errors %}
+                        <div class="invalid-feedback d-block">{{ form.category.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_model_number" class="form-label ws-label">Model Number *</label>
+                    <input
+                        type="text"
+                        name="model_number"
+                        id="id_model_number"
+                        value="{{ form.model_number.value|default:'' }}"
+                        placeholder="e.g. FX507ZC4"
+                        class="form-control ws-input ws-input-plain {% if form.model_number.errors %}is-invalid{% endif %}"
+                        required
+                    >
+                    {% if form.model_number.errors %}
+                        <div class="invalid-feedback d-block">{{ form.model_number.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_purchase_date" class="form-label ws-label">Purchase Date *</label>
+                    <input
+                        type="date"
+                        name="purchase_date"
+                        id="id_purchase_date"
+                        value="{{ form.purchase_date.value|default:'' }}"
+                        class="form-control ws-input ws-input-plain {% if form.purchase_date.errors %}is-invalid{% endif %}"
+                        required
+                    >
+                    {% if form.purchase_date.errors %}
+                        <div class="invalid-feedback d-block">{{ form.purchase_date.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_warranty_start_date" class="form-label ws-label">Warranty Start Date *</label>
+                    <input
+                        type="date"
+                        name="warranty_start_date"
+                        id="id_warranty_start_date"
+                        value="{{ form.warranty_start_date.value|default:'' }}"
+                        class="form-control ws-input ws-input-plain {% if form.warranty_start_date.errors %}is-invalid{% endif %}"
+                        required
+                    >
+                    {% if form.warranty_start_date.errors %}
+                        <div class="invalid-feedback d-block">{{ form.warranty_start_date.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_warranty_duration_months" class="form-label ws-label">Warranty Duration *</label>
+                    <select
+                        name="warranty_duration_months"
+                        id="id_warranty_duration_months"
+                        class="form-select ws-select {% if form.warranty_duration_months.errors %}is-invalid{% endif %}"
+                        required
+                    >
+                        {% for months, label in duration_choices %}
+                            <option
+                                value="{{ months }}"
+                                {% if form.warranty_duration_months.value|stringformat:"s" == months|stringformat:"s" %}selected{% endif %}
+                            >
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% if form.warranty_duration_months.errors %}
+                        <div class="invalid-feedback d-block">{{ form.warranty_duration_months.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_warranty_expiry_date" class="form-label ws-label">Warranty Expiry Date *</label>
+                    <input
+                        type="date"
+                        name="warranty_expiry_date"
+                        id="id_warranty_expiry_date"
+                        value="{{ form.warranty_expiry_date.value|default:'' }}"
+                        class="form-control ws-input ws-input-plain {% if form.warranty_expiry_date.errors %}is-invalid{% endif %}"
+                    >
+                    {% if form.warranty_expiry_date.errors %}
+                        <div class="invalid-feedback d-block">{{ form.warranty_expiry_date.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <!-- Product Image Upload -->
+                <div class="col-12">
+                    <label for="id_product_image" class="form-label ws-label">
+                        Product Image <span class="text-secondary fw-normal">(Optional)</span>
+                    </label>
+                    <div class="ws-upload-row {% if form.product_image.errors %}border-danger{% endif %}">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="ws-upload-preview" id="productImagePreviewBox">
+                                <i class="bi bi-image text-secondary fs-4"></i>
+                            </div>
+                            <div>
+                                <div class="fw-semibold small text-dark" id="productImageLabel">Upload a product image</div>
+                                <div class="small text-secondary">JPG, PNG or WEBP (max 5 MB) &middot; Optional</div>
+                            </div>
+                        </div>
+                        <label for="id_product_image" class="btn ws-btn-outline btn-sm mb-0">Browse</label>
+                        <input
+                            type="file"
+                            name="product_image"
+                            id="id_product_image"
+                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                            class="d-none"
+                        >
+                    </div>
+                    {% if form.product_image.errors %}
+                        <div class="invalid-feedback d-block">{{ form.product_image.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <!-- Invoice Upload -->
+                <div class="col-12">
+                    <label for="id_invoice_file" class="form-label ws-label">
+                        Upload Invoice / Purchase Document <span class="text-secondary fw-normal">(Optional)</span>
+                    </label>
+                    <label for="id_invoice_file" class="ws-dropzone w-100 {% if form.invoice_file.errors %}border-danger{% endif %}">
+                        <span class="ws-card-icon mb-2">
+                            <i class="bi bi-upload"></i>
+                        </span>
+                        <span class="fw-semibold small text-dark" id="invoiceFileLabel">
+                            Click to select an invoice or purchase receipt
+                        </span>
+                        <span class="small text-secondary">PDF, JPG, PNG or WEBP (max 10 MB)</span>
+                    </label>
+                    <input
+                        type="file"
+                        name="invoice_file"
+                        id="id_invoice_file"
+                        accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+                        class="d-none"
+                    >
+                    {% if form.invoice_file.errors %}
+                        <div class="invalid-feedback d-block">{{ form.invoice_file.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Card Footer -->
+        <div class="ws-card-footer d-flex align-items-center justify-content-end gap-2">
+            <a href="{% url 'products:list' %}" class="btn ws-btn-outline">Cancel</a>
+            <button type="submit" class="btn ws-btn-primary">Register Product</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

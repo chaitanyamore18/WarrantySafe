@@ -1,0 +1,84 @@
+{% extends 'provider/portal_base.html' %}
+
+{% block title %}Incoming Requests | WarrantySafe{% endblock %}
+{% block page_heading %}Incoming Requests{% endblock %}
+
+{% block provider_content %}
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
+    <div>
+        <h2 class="ws-section-hero mb-1">Incoming Service Requests</h2>
+        <p class="ws-page-subtitle mb-0">Accept, reject, and update repair status for customer requests.</p>
+    </div>
+
+    <form method="get" class="mb-0">
+        <select name="status" class="form-select ws-select" style="height: 38px; width: auto;" onchange="this.form.submit()">
+            <option value="">All Statuses</option>
+            <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+            <option value="accepted" {% if status_filter == 'accepted' %}selected{% endif %}>Accepted</option>
+            <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>In Progress</option>
+            <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+            <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejected</option>
+        </select>
+    </form>
+</div>
+
+<div class="ws-card">
+    {% if incoming_requests %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light text-secondary text-uppercase" style="font-size: 0.72rem;">
+                <tr>
+                    <th class="ps-4 py-3">Request</th>
+                    <th class="py-3">Customer</th>
+                    <th class="py-3">Product</th>
+                    <th class="py-3">Issue</th>
+                    <th class="py-3">Status</th>
+                    <th class="pe-4 py-3">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sr in incoming_requests %}
+                <tr>
+                    <td class="ps-4 py-3 fw-semibold">{{ sr.reference_code }}</td>
+                    <td class="py-3">
+                        <div class="fw-medium text-dark">
+                            {% if sr.customer.customer_profile %}{{ sr.customer.customer_profile.full_name }}{% else %}{{ sr.customer.get_full_name|default:sr.customer.email|default:sr.customer.username }}{% endif %}
+                        </div>
+                        <div class="text-secondary" style="font-size: 0.76rem;">
+                            {{ sr.customer.email|default:sr.customer.username }}
+                            {% if sr.customer.customer_profile %}
+                                &middot; <i class="bi bi-telephone me-1"></i>{{ sr.customer.customer_profile.phone }}
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td class="py-3">{{ sr.product.name }} ({{ sr.product.model_number }})</td>
+                    <td class="py-3 text-secondary">{{ sr.issue_description }}</td>
+                    <td class="py-3">
+                        <span class="ws-status-pill ws-status-pill-inline ws-sr-{{ sr.status }}">
+                            <span class="ws-status-dot"></span>{{ sr.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="pe-4 py-3">
+                        <form method="post" class="d-flex flex-wrap gap-1 align-items-center mb-0">
+                            {% csrf_token %}
+                            <input type="hidden" name="request_id" value="{{ sr.pk }}">
+                            <select name="status" class="form-select form-select-sm" style="width: auto;">
+                                <option value="accepted" {% if sr.status == 'accepted' %}selected{% endif %}>Accepted</option>
+                                <option value="in_progress" {% if sr.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                                <option value="completed" {% if sr.status == 'completed' %}selected{% endif %}>Completed</option>
+                                <option value="rejected" {% if sr.status == 'rejected' %}selected{% endif %}>Rejected</option>
+                            </select>
+                            <input type="text" name="provider_notes" value="{{ sr.provider_notes }}" placeholder="Repair notes..." class="form-control form-control-sm" style="width: 150px;">
+                            <button type="submit" class="btn btn-sm ws-btn-primary py-1 px-2">Update</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-5 text-center small text-secondary">No service requests match this filter.</div>
+    {% endif %}
+</div>
+{% endblock %}

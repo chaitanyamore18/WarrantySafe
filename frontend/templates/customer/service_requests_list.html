@@ -1,0 +1,117 @@
+{% extends 'customer/portal_base.html' %}
+
+{% block title %}Service Requests | WarrantySafe{% endblock %}
+{% block page_heading %}Service Requests{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
+    <div>
+        <h2 class="ws-section-hero mb-1">Service Requests</h2>
+        <p class="ws-page-subtitle mb-0">Submit and track repair requests with verified service providers.</p>
+    </div>
+    <a href="{% url 'services:request_create' %}" class="btn ws-btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>New Service Request
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'services:request_list' %}" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-teal"><i class="bi bi-wrench"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Total Requests</div>
+                    <div class="ws-kpi-value">{{ stats.total }}</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'services:request_list' %}?status=pending" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-amber"><i class="bi bi-clock"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Pending</div>
+                    <div class="ws-kpi-value">{{ stats.pending }}</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'services:request_list' %}?status=in_progress" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-teal"><i class="bi bi-gear"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Active Repairs</div>
+                    <div class="ws-kpi-value">{{ stats.active }}</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'services:request_list' %}?status=completed" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-green"><i class="bi bi-check-circle"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Completed</div>
+                    <div class="ws-kpi-value">{{ stats.completed }}</div>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="ws-card">
+    <div class="ws-card-header d-flex align-items-center justify-content-between">
+        <h3 class="h6 fw-semibold mb-0 text-dark">Your Service Requests</h3>
+        {% if status_filter %}
+            <a href="{% url 'services:request_list' %}" class="ws-link-teal small text-decoration-none">Show all</a>
+        {% endif %}
+    </div>
+
+    {% if service_requests %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light text-secondary text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.05em;">
+                <tr>
+                    <th class="ps-4 py-3">Request ID</th>
+                    <th class="py-3">Product</th>
+                    <th class="py-3">Service Provider</th>
+                    <th class="py-3">Issue</th>
+                    <th class="py-3">Status</th>
+                    <th class="pe-4 py-3">Updated</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sr in service_requests %}
+                <tr>
+                    <td class="ps-4 py-3 fw-semibold text-dark">{{ sr.reference_code }}</td>
+                    <td class="py-3">
+                        <a href="{% url 'products:detail' sr.product.pk %}" class="text-dark fw-medium text-decoration-none">{{ sr.product.name }}</a>
+                    </td>
+                    <td class="py-3 text-dark">{{ sr.provider.business_name }}</td>
+                    <td class="py-3 text-secondary">
+                        {{ sr.issue_description|truncatechars:70 }}
+                        {% if sr.provider_notes %}
+                            <div class="text-teal mt-1"><i class="bi bi-chat-left-text me-1"></i>{{ sr.provider_notes }}</div>
+                        {% endif %}
+                    </td>
+                    <td class="py-3">
+                        <span class="ws-status-pill ws-status-pill-inline ws-sr-{{ sr.status }}">
+                            <span class="ws-status-dot"></span>{{ sr.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="pe-4 py-3 text-secondary">{{ sr.updated_at|date:"j M Y" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-5 text-center">
+        <p class="small text-secondary mb-3">No service requests submitted yet.</p>
+        <a href="{% url 'services:request_create' %}" class="btn ws-btn-primary btn-sm">New Service Request</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block body_class %}ws-body ws-portal-body{% endblock %}
+
+{% block shell %}
+<div class="ws-portal-layout">
+    <!-- Provider Sidebar -->
+    <aside class="ws-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="wsProviderSidebar" aria-label="Provider navigation">
+        <div class="ws-sidebar-top">
+            <a href="{% url 'services:provider_dashboard' %}" class="ws-brand text-decoration-none">
+                <span class="ws-brand-badge" aria-hidden="true">
+                    <i class="bi bi-shield-check"></i>
+                </span>
+                <span class="ws-brand-text">
+                    <span class="ws-brand-name">WarrantySafe</span>
+                    <span class="ws-brand-sub">SERVICE PROVIDER</span>
+                </span>
+            </a>
+            <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#wsProviderSidebar" aria-label="Close menu"></button>
+        </div>
+
+        <div class="ws-sidebar-nav-wrap">
+            <div class="ws-sidebar-section-label">PROVIDER MENU</div>
+            <nav class="ws-sidebar-nav">
+                <a href="{% url 'services:provider_dashboard' %}" class="ws-nav-item {% if active_menu == 'dashboard' %}active{% endif %}">
+                    <i class="bi bi-grid-1x2"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="{% url 'services:provider_requests' %}" class="ws-nav-item {% if active_menu == 'requests' %}active{% endif %}">
+                    <i class="bi bi-wrench"></i>
+                    <span>Incoming Requests</span>
+                </a>
+                <a href="{% url 'services:provider_services' %}" class="ws-nav-item {% if active_menu == 'services' %}active{% endif %}">
+                    <i class="bi bi-tools"></i>
+                    <span>Manage Services</span>
+                </a>
+                <a href="{% url 'services:provider_profile' %}" class="ws-nav-item {% if active_menu == 'profile' %}active{% endif %}">
+                    <i class="bi bi-building"></i>
+                    <span>Business Profile</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="ws-sidebar-bottom">
+            <form method="post" action="{% url 'accounts:logout' %}" class="mb-0">
+                {% csrf_token %}
+                <button type="submit" class="ws-nav-item ws-nav-logout w-100 border-0 bg-transparent text-start">
+                    <i class="bi bi-box-arrow-left"></i>
+                    <span>Logout</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="ws-portal-main">
+        <header class="ws-portal-header">
+            <div class="d-flex align-items-center gap-3">
+                <button
+                    class="btn btn-sm btn-outline-secondary d-lg-none"
+                    type="button"
+                    data-bs-toggle="offcanvas"
+                    data-bs-target="#wsProviderSidebar"
+                    aria-controls="wsProviderSidebar"
+                    aria-label="Open navigation"
+                >
+                    <i class="bi bi-list fs-5"></i>
+                </button>
+                <div>
+                    <h1 class="ws-header-title mb-0">{% block page_heading %}Provider Dashboard{% endblock %}</h1>
+                    <div class="ws-header-date">{% now "l, j F Y" %}</div>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-status-pill ws-status-pill-inline ws-provider-{{ provider.verification_status }}">
+                    <span class="ws-status-dot"></span>{{ provider.get_verification_status_display }}
+                </span>
+
+                <div class="ws-user-pill">
+                    <span class="ws-user-avatar">{{ provider.initials }}</span>
+                    <div class="d-none d-sm-block lh-sm">
+                        <div class="ws-user-name">{{ provider.business_name }}</div>
+                        <div class="ws-user-role">Service Provider</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="ws-portal-content">
+            {% if messages %}
+                {% for message in messages %}
+                    <div
+                        class="alert alert-{% if 'error' in message.tags %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show py-2 px-3 small mb-4"
+                        role="alert"
+                    >
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% if provider.verification_status == 'pending' %}
+                <div class="alert alert-warning small mb-4">
+                    <strong>Verification Pending:</strong> Your business profile is awaiting administrator approval before appearing in Customer Search.
+                </div>
+            {% elif provider.verification_status == 'rejected' %}
+                <div class="alert alert-danger small mb-4">
+                    <strong>Verification Rejected:</strong> Your provider application was not approved. Please contact the administrator.
+                </div>
+            {% endif %}
+
+            {% block provider_content %}{% endblock %}
+        </main>
+    </div>
+</div>
+{% endblock %}

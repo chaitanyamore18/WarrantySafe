@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+
+{% block title %}Administrator Login | WarrantySafe{% endblock %}
+{% block body_class %}ws-body ws-auth-body{% endblock %}
+
+{% block shell %}
+<div class="container-fluid p-0 min-vh-100">
+    <div class="row g-0 min-vh-100">
+        <!-- Left Brand & Feature Panel -->
+        <aside class="col-lg-5 ws-login-hero d-flex flex-column justify-content-between">
+            <div class="ws-hero-ring" aria-hidden="true"></div>
+
+            <div class="position-relative">
+                <a href="{% url 'services:admin_login' %}" class="ws-brand text-decoration-none">
+                    <span class="ws-brand-badge ws-brand-badge-lg" aria-hidden="true">
+                        <i class="bi bi-shield-check"></i>
+                    </span>
+                    <span class="ws-brand-text">
+                        <span class="ws-brand-name fs-5">WarrantySafe</span>
+                        <span class="ws-brand-sub">ADMINISTRATION PORTAL</span>
+                    </span>
+                </a>
+            </div>
+
+            <div class="position-relative my-5 my-lg-0 py-lg-4">
+                <p class="ws-eyebrow ws-eyebrow-light mb-3">PLATFORM ADMINISTRATION</p>
+                <h1 class="ws-hero-title mb-3">
+                    Secure oversight for the entire WarrantySafe platform.
+                </h1>
+                <p class="ws-hero-lead mb-4">
+                    Manage customers, verify service providers and maintain a safe, reliable warranty ecosystem.
+                </p>
+
+                <ul class="list-unstyled ws-hero-features mb-0">
+                    <li class="ws-hero-feature-item">
+                        <span class="ws-feature-check" aria-hidden="true"><i class="bi bi-check2"></i></span>
+                        <div>
+                            <div class="ws-feature-title">Review provider applications</div>
+                            <div class="ws-feature-desc">Verify business information before activation.</div>
+                        </div>
+                    </li>
+                    <li class="ws-hero-feature-item">
+                        <span class="ws-feature-check" aria-hidden="true"><i class="bi bi-check2"></i></span>
+                        <div>
+                            <div class="ws-feature-title">Manage platform users</div>
+                            <div class="ws-feature-desc">Keep customer and provider access secure.</div>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="position-relative ws-hero-footer">
+                &copy; 2026 WarrantySafe &middot; Restricted Administrator Access
+            </div>
+        </aside>
+
+        <!-- Right Admin Login Panel -->
+        <section class="col-lg-7 ws-login-panel d-flex align-items-center justify-content-center p-4 p-md-5">
+            <div class="ws-login-box w-100">
+                <div class="mb-4">
+                    <div class="ws-meta-label mb-1">OPEN PORTAL AS</div>
+                    <div class="ws-portal-switcher ws-portal-switcher-3" role="tablist" aria-label="Portal selection">
+                        <a href="{% url 'accounts:login' %}" class="ws-portal-tab text-decoration-none">Customer</a>
+                        <a href="{% url 'services:provider_login' %}" class="ws-portal-tab text-decoration-none">Service Provider</a>
+                        <span class="ws-portal-tab ws-portal-tab-active">Administrator</span>
+                    </div>
+                </div>
+
+                <p class="ws-eyebrow mb-1">ADMINISTRATOR ACCESS</p>
+                <h2 class="ws-page-title mb-1">Sign in securely</h2>
+                <p class="ws-page-subtitle mb-4">Enter your administrator credentials to continue.</p>
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{% if 'error' in message.tags %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show py-2 px-3 small" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 px-3 small" role="alert">
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'services:admin_login' %}" novalidate>
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="id_email" class="form-label ws-label">Email address or username</label>
+                        <div class="ws-input-group">
+                            <span class="ws-input-icon" aria-hidden="true"><i class="bi bi-envelope"></i></span>
+                            <input
+                                type="text"
+                                name="email"
+                                id="id_email"
+                                value="{{ form.email.value|default:'' }}"
+                                class="form-control ws-input {% if form.email.errors %}is-invalid{% endif %}"
+                                required
+                            >
+                        </div>
+                        {% if form.email.errors %}<div class="invalid-feedback d-block">{{ form.email.errors|striptags }}</div>{% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="id_password" class="form-label ws-label">Password</label>
+                        <div class="ws-input-group">
+                            <span class="ws-input-icon" aria-hidden="true"><i class="bi bi-lock"></i></span>
+                            <input
+                                type="password"
+                                name="password"
+                                id="id_password"
+                                placeholder="&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;"
+                                class="form-control ws-input ws-input-has-toggle {% if form.password.errors %}is-invalid{% endif %}"
+                                required
+                            >
+                            <button type="button" class="ws-password-toggle" data-toggle-password="id_password" aria-label="Show password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        {% if form.password.errors %}<div class="invalid-feedback d-block">{{ form.password.errors|striptags }}</div>{% endif %}
+                    </div>
+
+                    <button type="submit" class="btn ws-btn-primary w-100 py-2.5">
+                        Login to Admin Portal <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </form>
+
+                <div class="ws-auth-security-note mt-4">
+                    <i class="bi bi-shield-check me-1"></i>
+                    Authorized administrators only &middot; Staff access required
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

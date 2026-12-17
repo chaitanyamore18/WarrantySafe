@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}Service Provider Registration | WarrantySafe{% endblock %}
+{% block body_class %}ws-body d-flex flex-column min-vh-100{% endblock %}
+{% block brand_subtitle %}PROVIDER REGISTRATION{% endblock %}
+
+{% block header_actions %}
+<span class="ws-topbar-prompt">
+    Already registered?
+    <a href="{% url 'services:provider_login' %}" class="ws-topbar-link text-decoration-none fw-semibold ms-1">Provider Sign in</a>
+</span>
+{% endblock %}
+
+{% block main_class %}flex-grow-1 py-4 py-md-5 px-3{% endblock %}
+
+{% block content %}
+<div class="ws-register-wrapper mx-auto">
+    <div class="mb-4">
+        <p class="ws-eyebrow mb-1">SERVICE PROVIDER APPLICATION</p>
+        <h1 class="ws-page-title mb-2">Register your service business</h1>
+        <p class="ws-page-subtitle mb-0">
+            Submit your business details for administrator verification to receive customer repair requests.
+        </p>
+    </div>
+
+    <form method="post" action="{% url 'services:provider_register' %}" enctype="multipart/form-data" class="ws-card" novalidate>
+        {% csrf_token %}
+        <div class="ws-card-header d-flex align-items-center justify-content-between">
+            <h2 class="h6 fw-semibold mb-0 text-dark">Business &amp; Contact Information</h2>
+            <span class="small text-secondary">Required fields *</span>
+        </div>
+
+        <div class="ws-card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="id_contact_name" class="form-label ws-label">Contact Name *</label>
+                    <input type="text" name="contact_name" id="id_contact_name" value="{{ form.contact_name.value|default:'' }}" placeholder="Full name" class="form-control ws-input ws-input-plain {% if form.contact_name.errors %}is-invalid{% endif %}" required>
+                    {% if form.contact_name.errors %}<div class="invalid-feedback d-block">{{ form.contact_name.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_email" class="form-label ws-label">Business Email *</label>
+                    <input type="email" name="email" id="id_email" value="{{ form.email.value|default:'' }}" placeholder="support@business.com" class="form-control ws-input ws-input-plain {% if form.email.errors %}is-invalid{% endif %}" required>
+                    {% if form.email.errors %}<div class="invalid-feedback d-block">{{ form.email.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_phone" class="form-label ws-label">Phone Number *</label>
+                    <input type="tel" name="phone" id="id_phone" value="{{ form.phone.value|default:'' }}" placeholder="+91 98765 43210" class="form-control ws-input ws-input-plain {% if form.phone.errors %}is-invalid{% endif %}" required>
+                    {% if form.phone.errors %}<div class="invalid-feedback d-block">{{ form.phone.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_business_name" class="form-label ws-label">Business Name *</label>
+                    <input type="text" name="business_name" id="id_business_name" value="{{ form.business_name.value|default:'' }}" placeholder="e.g. TechCare Solutions" class="form-control ws-input ws-input-plain {% if form.business_name.errors %}is-invalid{% endif %}" required>
+                    {% if form.business_name.errors %}<div class="invalid-feedback d-block">{{ form.business_name.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_city" class="form-label ws-label">City / Location *</label>
+                    <input type="text" name="city" id="id_city" value="{{ form.city.value|default:'' }}" placeholder="e.g. Pune" class="form-control ws-input ws-input-plain {% if form.city.errors %}is-invalid{% endif %}" required>
+                    {% if form.city.errors %}<div class="invalid-feedback d-block">{{ form.city.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_supported_brands" class="form-label ws-label">Supported Brands *</label>
+                    <input type="text" name="supported_brands" id="id_supported_brands" value="{{ form.supported_brands.value|default:'' }}" placeholder="e.g. ASUS, Samsung, Apple" class="form-control ws-input ws-input-plain {% if form.supported_brands.errors %}is-invalid{% endif %}" required>
+                    {% if form.supported_brands.errors %}<div class="invalid-feedback d-block">{{ form.supported_brands.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="col-12">
+                    <label for="id_address" class="form-label ws-label">Business Address *</label>
+                    <input type="text" name="address" id="id_address" value="{{ form.address.value|default:'' }}" placeholder="Street, area, city and postal code" class="form-control ws-input ws-input-plain {% if form.address.errors %}is-invalid{% endif %}" required>
+                    {% if form.address.errors %}<div class="invalid-feedback d-block">{{ form.address.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="col-12">
+                    <label for="id_services_summary" class="form-label ws-label">Services Offered *</label>
+                    <textarea name="services_summary" id="id_services_summary" rows="2" placeholder="Diagnostics, screen repair, battery replacement..." class="form-control {% if form.services_summary.errors %}is-invalid{% endif %}" required>{{ form.services_summary.value|default:'' }}</textarea>
+                    {% if form.services_summary.errors %}<div class="invalid-feedback d-block">{{ form.services_summary.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="col-12">
+                    <label for="id_verification_document" class="form-label ws-label">Business Verification Document *</label>
+                    <input
+                        type="file"
+                        name="verification_document"
+                        id="id_verification_document"
+                        accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+                        class="form-control {% if form.verification_document.errors %}is-invalid{% endif %}"
+                        required
+                    >
+                    <div class="form-text small">Upload business registration certificate, GST/trade license, or ID proof (PDF, JPG, PNG, WEBP &middot; max 10 MB).</div>
+                    {% if form.verification_document.errors %}<div class="invalid-feedback d-block">{{ form.verification_document.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_password" class="form-label ws-label">Password *</label>
+                    <input type="password" name="password" id="id_password" placeholder="Minimum 8 characters" class="form-control ws-input ws-input-plain {% if form.password.errors %}is-invalid{% endif %}" required>
+                    {% if form.password.errors %}<div class="invalid-feedback d-block">{{ form.password.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_confirm_password" class="form-label ws-label">Confirm Password *</label>
+                    <input type="password" name="confirm_password" id="id_confirm_password" placeholder="Re-enter password" class="form-control ws-input ws-input-plain {% if form.confirm_password.errors %}is-invalid{% endif %}" required>
+                    {% if form.confirm_password.errors %}<div class="invalid-feedback d-block">{{ form.confirm_password.errors|striptags }}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="ws-card-footer d-flex align-items-center justify-content-end gap-2">
+            <a href="{% url 'services:provider_login' %}" class="btn ws-btn-outline">Cancel</a>
+            <button type="submit" class="btn ws-btn-primary">Submit Application</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

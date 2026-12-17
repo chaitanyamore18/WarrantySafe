@@ -1,0 +1,97 @@
+{% extends 'admin/portal_base.html' %}
+
+{% block title %}Provider Management | WarrantySafe{% endblock %}
+{% block page_heading %}Provider Management{% endblock %}
+
+{% block admin_content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="ws-kpi-card">
+            <div class="ws-kpi-label">Verified Providers</div>
+            <div class="ws-kpi-value">{{ stats.verified }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="ws-kpi-card">
+            <div class="ws-kpi-label">Suspended / Rejected</div>
+            <div class="ws-kpi-value">{{ stats.suspended }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="ws-kpi-card">
+            <div class="ws-kpi-label">Total Completed Repairs</div>
+            <div class="ws-kpi-value">{{ stats.completed_repairs }}</div>
+        </div>
+    </div>
+</div>
+
+<form method="get" class="ws-card p-3 mb-4">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-8">
+            <div class="ws-input-group">
+                <span class="ws-input-icon" aria-hidden="true"><i class="bi bi-search"></i></span>
+                <input type="search" name="q" value="{{ filters.q }}" placeholder="Search provider, owner or city..." class="form-control ws-input">
+            </div>
+        </div>
+        <div class="col-md-4">
+            <select name="status" class="form-select ws-select" onchange="this.form.submit()">
+                <option value="">All Statuses</option>
+                <option value="verified" {% if filters.status == 'verified' %}selected{% endif %}>Verified</option>
+                <option value="pending" {% if filters.status == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="rejected" {% if filters.status == 'rejected' %}selected{% endif %}>Suspended / Rejected</option>
+            </select>
+        </div>
+    </div>
+</form>
+
+{% if providers %}
+<div class="row g-3">
+    {% for sp in providers %}
+    <div class="col-md-6">
+        <div class="ws-card p-4 h-100 d-flex flex-column">
+            <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="ws-provider-avatar">{{ sp.initials }}</span>
+                    <div>
+                        <h3 class="h6 fw-semibold text-dark mb-0">{{ sp.business_name }}</h3>
+                        <div class="small text-secondary">{{ sp.contact_name }} &middot; {{ sp.city }}</div>
+                    </div>
+                </div>
+                <span class="ws-status-pill ws-status-pill-inline ws-provider-{{ sp.verification_status }}">
+                    <span class="ws-status-dot"></span>{{ sp.get_verification_status_display }}
+                </span>
+            </div>
+
+            <div class="row g-2 small mb-3">
+                <div class="col-6">
+                    <div class="ws-meta-label">Supported Brands</div>
+                    <div class="fw-medium text-dark">{{ sp.supported_brands }}</div>
+                </div>
+                <div class="col-6">
+                    <div class="ws-meta-label">Service Requests</div>
+                    <div class="fw-medium text-dark">{{ sp.incoming_requests.count }}</div>
+                </div>
+            </div>
+
+            <div class="mt-auto pt-3 border-top d-flex justify-content-between gap-2">
+                <a href="{% url 'services:admin_provider_list' %}?selected={{ sp.pk }}" class="btn btn-sm ws-btn-outline flex-grow-1">View Profile</a>
+                <form method="post" class="mb-0 flex-grow-1">
+                    {% csrf_token %}
+                    <input type="hidden" name="provider_id" value="{{ sp.pk }}">
+                    {% if sp.verification_status == 'verified' %}
+                        <input type="hidden" name="decision" value="rejected">
+                        <button type="submit" class="btn btn-sm btn-outline-danger w-100">Suspend Provider</button>
+                    {% else %}
+                        <input type="hidden" name="decision" value="verified">
+                        <button type="submit" class="btn btn-sm btn-outline-success w-100">Restore Access</button>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="ws-card p-4 text-center small text-secondary">No service providers found.</div>
+{% endif %}
+{% endblock %}

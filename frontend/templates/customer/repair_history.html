@@ -1,0 +1,50 @@
+{% extends 'customer/portal_base.html' %}
+
+{% block title %}Repair History | WarrantySafe{% endblock %}
+{% block page_heading %}Repair History{% endblock %}
+
+{% block portal_content %}
+<div class="mb-4">
+    <h2 class="ws-section-hero mb-1">Repair History</h2>
+    <p class="ws-page-subtitle mb-0">Completed and closed service records for your products.</p>
+</div>
+
+<div class="ws-card">
+    {% if history %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light text-secondary text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.05em;">
+                <tr>
+                    <th class="ps-4 py-3">Request ID</th>
+                    <th class="py-3">Product</th>
+                    <th class="py-3">Service Provider</th>
+                    <th class="py-3">Resolution Notes</th>
+                    <th class="py-3">Status</th>
+                    <th class="pe-4 py-3">Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in history %}
+                <tr>
+                    <td class="ps-4 py-3 fw-semibold text-dark">{{ item.reference_code }}</td>
+                    <td class="py-3 fw-medium text-dark">{{ item.product.name }}</td>
+                    <td class="py-3 text-dark">{{ item.provider.business_name }}</td>
+                    <td class="py-3 text-secondary">{{ item.provider_notes|default:item.issue_description|truncatechars:80 }}</td>
+                    <td class="py-3">
+                        <span class="ws-status-pill ws-status-pill-inline ws-sr-{{ item.status }}">
+                            <span class="ws-status-dot"></span>{{ item.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="pe-4 py-3 text-secondary">{{ item.updated_at|date:"j M Y" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-5 text-center">
+        <p class="small text-secondary mb-0">No completed or closed repair records yet.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

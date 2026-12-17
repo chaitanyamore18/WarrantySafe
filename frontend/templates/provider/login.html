@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}Service Provider Login | WarrantySafe{% endblock %}
+{% block body_class %}ws-body ws-auth-body{% endblock %}
+
+{% block shell %}
+<div class="container-fluid p-0 min-vh-100">
+    <div class="row g-0 min-vh-100">
+        <!-- Left Brand & Feature Panel -->
+        <aside class="col-lg-5 ws-login-hero d-flex flex-column justify-content-between">
+            <div class="ws-hero-ring" aria-hidden="true"></div>
+
+            <div class="position-relative">
+                <a href="{% url 'services:provider_login' %}" class="ws-brand text-decoration-none">
+                    <span class="ws-brand-badge ws-brand-badge-lg" aria-hidden="true">
+                        <i class="bi bi-shield-check"></i>
+                    </span>
+                    <span class="ws-brand-text">
+                        <span class="ws-brand-name fs-5">WarrantySafe</span>
+                        <span class="ws-brand-sub">SERVICE PROVIDER PORTAL</span>
+                    </span>
+                </a>
+            </div>
+
+            <div class="position-relative my-5 my-lg-0 py-lg-4">
+                <p class="ws-eyebrow ws-eyebrow-light mb-3">PARTNER SERVICE OPERATIONS</p>
+                <h1 class="ws-hero-title mb-3">
+                    Manage repair requests and grow customer trust.
+                </h1>
+                <p class="ws-hero-lead mb-4">
+                    List supported brands, respond to incoming service requests, and update repair progress in real time.
+                </p>
+            </div>
+
+            <div class="position-relative ws-hero-footer">
+                &copy; 2026 WarrantySafe &middot; Service Provider Portal
+            </div>
+        </aside>
+
+        <!-- Right Provider Login Form Panel -->
+        <section class="col-lg-7 ws-login-panel d-flex align-items-center justify-content-center p-4 p-md-5">
+            <div class="ws-login-box w-100">
+                <div class="mb-4">
+                    <div class="ws-meta-label mb-1">OPEN PORTAL AS</div>
+                    <div class="ws-portal-switcher ws-portal-switcher-3" role="tablist" aria-label="Portal selection">
+                        <a href="{% url 'accounts:login' %}" class="ws-portal-tab text-decoration-none">Customer</a>
+                        <span class="ws-portal-tab ws-portal-tab-active">Service Provider</span>
+                        <a href="{% url 'services:admin_login' %}" class="ws-portal-tab text-decoration-none">Administrator</a>
+                    </div>
+                </div>
+
+                <p class="ws-eyebrow mb-1">PROVIDER ACCESS</p>
+                <h2 class="ws-page-title mb-1">Provider Sign In</h2>
+                <p class="ws-page-subtitle mb-4">
+                    Sign in to manage your services and incoming customer repair requests.
+                </p>
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div
+                            class="alert alert-{% if 'error' in message.tags %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show py-2 px-3 small"
+                            role="alert"
+                        >
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 px-3 small" role="alert">
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'services:provider_login' %}" novalidate>
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label for="id_email" class="form-label ws-label">Business Email</label>
+                        <div class="ws-input-group">
+                            <span class="ws-input-icon" aria-hidden="true"><i class="bi bi-envelope"></i></span>
+                            <input
+                                type="email"
+                                name="email"
+                                id="id_email"
+                                value="{{ form.email.value|default:'' }}"
+                                placeholder="support@techcare.example.com"
+                                class="form-control ws-input {% if form.email.errors %}is-invalid{% endif %}"
+                                required
+                            >
+                        </div>
+                        {% if form.email.errors %}
+                            <div class="invalid-feedback d-block">{{ form.email.errors|striptags }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="id_password" class="form-label ws-label">Password</label>
+                        <div class="ws-input-group">
+                            <span class="ws-input-icon" aria-hidden="true"><i class="bi bi-lock"></i></span>
+                            <input
+                                type="password"
+                                name="password"
+                                id="id_password"
+                                placeholder="&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;"
+                                class="form-control ws-input ws-input-has-toggle {% if form.password.errors %}is-invalid{% endif %}"
+                                required
+                            >
+                            <button type="button" class="ws-password-toggle" data-toggle-password="id_password" aria-label="Show password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        {% if form.password.errors %}
+                            <div class="invalid-feedback d-block">{{ form.password.errors|striptags }}</div>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="btn ws-btn-primary w-100 py-2.5">
+                        Sign In as Service Provider <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </form>
+
+                <p class="text-center small text-secondary mt-4 mb-0">
+                    New service provider?
+                    <a href="{% url 'services:provider_register' %}" class="ws-link-teal text-decoration-none fw-semibold">
+                        Register your business
+                    </a>
+                </p>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,241 @@
+{% extends 'customer/portal_base.html' %}
+
+{% block title %}My Products | WarrantySafe{% endblock %}
+{% block page_heading %}My Products{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
+    <div>
+        <h2 class="ws-section-hero mb-1">My Products</h2>
+        <p class="ws-page-subtitle mb-0">Manage all your registered products and warranty information in one place.</p>
+    </div>
+    <a href="{% url 'products:create' %}" class="btn ws-btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Add New Product
+    </a>
+</div>
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'products:list' %}" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-start justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="ws-kpi-icon ws-kpi-icon-teal"><i class="bi bi-box-seam"></i></span>
+                    <div>
+                        <div class="ws-kpi-label">Total Products</div>
+                        <div class="ws-kpi-value">{{ stats.total }}</div>
+                        <div class="ws-kpi-sub">All registered products</div>
+                    </div>
+                </div>
+                <i class="bi bi-arrow-right text-muted small"></i>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'products:list' %}?status=active" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-start justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="ws-kpi-icon ws-kpi-icon-green"><i class="bi bi-shield-check"></i></span>
+                    <div>
+                        <div class="ws-kpi-label">Active Warranties</div>
+                        <div class="ws-kpi-value">{{ stats.active }}</div>
+                        <div class="ws-kpi-sub">Currently protected</div>
+                    </div>
+                </div>
+                <i class="bi bi-arrow-right text-muted small"></i>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'products:list' %}?status=expiring_soon" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-start justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="ws-kpi-icon ws-kpi-icon-amber"><i class="bi bi-clock"></i></span>
+                    <div>
+                        <div class="ws-kpi-label">Expiring Soon</div>
+                        <div class="ws-kpi-value">{{ stats.expiring_soon }}</div>
+                        <div class="ws-kpi-sub">Within next 90 days</div>
+                    </div>
+                </div>
+                <i class="bi bi-arrow-right text-muted small"></i>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'products:list' %}?status=expired" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-start justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="ws-kpi-icon ws-kpi-icon-red"><i class="bi bi-exclamation-triangle"></i></span>
+                    <div>
+                        <div class="ws-kpi-label">Expired Warranties</div>
+                        <div class="ws-kpi-value">{{ stats.expired }}</div>
+                        <div class="ws-kpi-sub">Coverage has ended</div>
+                    </div>
+                </div>
+                <i class="bi bi-arrow-right text-muted small"></i>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Filter & Search Bar -->
+<form method="get" action="{% url 'products:list' %}" class="ws-card p-3 mb-4">
+    <div class="row g-2 align-items-center">
+        <div class="col-lg-4">
+            <div class="ws-input-group">
+                <span class="ws-input-icon" aria-hidden="true">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input
+                    type="search"
+                    name="q"
+                    value="{{ filters.q }}"
+                    placeholder="Search by product name or model number..."
+                    class="form-control ws-input"
+                >
+            </div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <select name="brand" class="form-select ws-select" onchange="this.form.submit()">
+                <option value="">All Brands</option>
+                {% for b in brands %}
+                    <option value="{{ b }}" {% if filters.brand == b %}selected{% endif %}>{{ b }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-lg-2">
+            <select name="category" class="form-select ws-select" onchange="this.form.submit()">
+                <option value="">All Categories</option>
+                {% for c in categories %}
+                    <option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-lg-2">
+            <select name="status" class="form-select ws-select" onchange="this.form.submit()">
+                <option value="">All Statuses</option>
+                <option value="active" {% if filters.status == 'active' %}selected{% endif %}>Active</option>
+                <option value="expiring_soon" {% if filters.status == 'expiring_soon' %}selected{% endif %}>Expiring Soon</option>
+                <option value="expired" {% if filters.status == 'expired' %}selected{% endif %}>Expired</option>
+            </select>
+        </div>
+        <div class="col-6 col-lg-2">
+            <select name="sort" class="form-select ws-select" onchange="this.form.submit()">
+                <option value="recent" {% if filters.sort == 'recent' %}selected{% endif %}>Recently Added</option>
+                <option value="expiry" {% if filters.sort == 'expiry' %}selected{% endif %}>Expiry Date</option>
+                <option value="name" {% if filters.sort == 'name' %}selected{% endif %}>Name (A-Z)</option>
+            </select>
+        </div>
+    </div>
+</form>
+
+<!-- Products Grid -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="small">
+        <strong class="text-dark">Registered Products</strong>
+        <span class="text-secondary ms-2">{{ products|length }} product{{ products|length|pluralize }} shown</span>
+    </div>
+    {% if filters.q or filters.brand or filters.category or filters.status %}
+        <a href="{% url 'products:list' %}" class="ws-link-teal small text-decoration-none">Clear filters</a>
+    {% endif %}
+</div>
+
+{% if products %}
+<div class="row g-3">
+    {% for product in products %}
+    <div class="col-md-6 col-xl-4">
+        <div class="ws-product-card h-100 d-flex flex-column">
+            <div class="ws-product-thumb-wrap ws-product-thumb-wrap-lg">
+                <span class="ws-status-pill ws-status-{{ product.warranty_status }}">
+                    <span class="ws-status-dot"></span>{{ product.warranty_status_label }}
+                </span>
+                <div class="dropdown ws-card-menu">
+                    <button
+                        class="btn btn-sm ws-card-menu-btn"
+                        type="button"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                        aria-label="Product options"
+                    >
+                        <i class="bi bi-three-dots"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 small">
+                        <li>
+                            <a class="dropdown-item" href="{% url 'products:detail' product.pk %}">
+                                <i class="bi bi-eye me-2"></i>View Details
+                            </a>
+                        </li>
+                        {% if product.invoice_file %}
+                        <li>
+                            <a class="dropdown-item" href="{% url 'products:invoice' product.pk %}?download=1">
+                                <i class="bi bi-download me-2"></i>Download Invoice
+                            </a>
+                        </li>
+                        {% endif %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="post" action="{% url 'products:delete' product.pk %}" onsubmit="return confirm('Remove this product?');">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="bi bi-trash me-2"></i>Delete Product
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+
+                {% if product.product_image %}
+                    <img src="{{ product.product_image.url }}" alt="{{ product.name }}" class="ws-product-thumb">
+                {% else %}
+                    <div class="ws-product-thumb-fallback">
+                        <i class="bi bi-box-seam"></i>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="p-3 d-flex flex-column flex-grow-1">
+                <h3 class="h6 fw-semibold text-dark mb-1">{{ product.name }}</h3>
+                <div class="small text-secondary mb-3">{{ product.brand }} &middot; {{ product.category }}</div>
+
+                <div class="ws-model-row d-flex align-items-center justify-content-between mb-3">
+                    <span class="text-secondary small">Model</span>
+                    <span class="fw-semibold text-dark small">{{ product.model_number }}</span>
+                </div>
+
+                <div class="row g-2 small mb-3 mt-auto">
+                    <div class="col-6">
+                        <div class="ws-meta-label">Purchased</div>
+                        <div class="fw-medium text-dark">{{ product.purchase_date|date:"j M Y" }}</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="ws-meta-label">Warranty expires</div>
+                        <div class="fw-medium text-dark">{{ product.warranty_expiry_date|date:"j M Y" }}</div>
+                    </div>
+                </div>
+
+                <a href="{% url 'products:detail' product.pk %}" class="ws-product-card-cta">
+                    View details <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="ws-card p-5 text-center">
+    <div class="ws-card-icon mx-auto mb-3">
+        <i class="bi bi-box-seam"></i>
+    </div>
+    <h3 class="h6 fw-semibold text-dark mb-1">No matching products found</h3>
+    <p class="small text-secondary mb-3">
+        Try clearing your filters or register a new product to start tracking its warranty.
+    </p>
+    <a href="{% url 'products:create' %}" class="btn ws-btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Add New Product
+    </a>
+</div>
+{% endif %}
+{% endblock %}

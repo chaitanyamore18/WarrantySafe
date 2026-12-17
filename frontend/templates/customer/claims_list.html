@@ -1,0 +1,147 @@
+{% extends 'customer/portal_base.html' %}
+
+{% block title %}Warranty Claims | WarrantySafe{% endblock %}
+{% block page_heading %}Warranty Claims{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
+    <div>
+        <h2 class="ws-section-hero mb-1">Warranty Claims</h2>
+        <p class="ws-page-subtitle mb-0">Submit and track warranty claims for your registered products.</p>
+    </div>
+    <a href="{% url 'claims:create' %}" class="btn ws-btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Submit New Claim
+    </a>
+</div>
+
+<!-- 4 KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'claims:list' %}" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-teal"><i class="bi bi-file-earmark-medical"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Total Claims</div>
+                    <div class="ws-kpi-value">{{ stats.total }}</div>
+                    <div class="ws-kpi-sub">All submitted claims</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'claims:list' %}?status=pending" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-amber"><i class="bi bi-clock"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Open Claims</div>
+                    <div class="ws-kpi-value">{{ stats.open }}</div>
+                    <div class="ws-kpi-sub">Pending or under review</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'claims:list' %}?status=approved" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-green"><i class="bi bi-check-lg"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Approved</div>
+                    <div class="ws-kpi-value">{{ stats.approved }}</div>
+                    <div class="ws-kpi-sub">Ready for service</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'claims:list' %}?status=completed" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-slate"><i class="bi bi-shield-check"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Completed</div>
+                    <div class="ws-kpi-value">{{ stats.completed }}</div>
+                    <div class="ws-kpi-sub">Successfully resolved</div>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Search & Filter Bar -->
+<form method="get" action="{% url 'claims:list' %}" class="ws-card p-3 mb-4">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-6">
+            <div class="ws-input-group">
+                <span class="ws-input-icon" aria-hidden="true"><i class="bi bi-search"></i></span>
+                <input
+                    type="search"
+                    name="q"
+                    value="{{ filters.q }}"
+                    placeholder="Search by claim ID or product..."
+                    class="form-control ws-input"
+                >
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <select name="status" class="form-select ws-select" onchange="this.form.submit()">
+                <option value="">All Statuses</option>
+                <option value="pending" {% if filters.status == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="under_review" {% if filters.status == 'under_review' %}selected{% endif %}>Under Review</option>
+                <option value="approved" {% if filters.status == 'approved' %}selected{% endif %}>Approved</option>
+                <option value="completed" {% if filters.status == 'completed' %}selected{% endif %}>Completed</option>
+                <option value="rejected" {% if filters.status == 'rejected' %}selected{% endif %}>Rejected</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-3">
+            <select name="product" class="form-select ws-select" onchange="this.form.submit()">
+                <option value="">All Products</option>
+                {% for p in user_products %}
+                    <option value="{{ p.pk }}" {% if filters.product == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+</form>
+
+<!-- Submitted Claims List -->
+<div class="ws-card">
+    <div class="ws-card-header d-flex align-items-center justify-content-between">
+        <div>
+            <h3 class="h6 fw-semibold mb-0 text-dark">Submitted Claims</h3>
+            <p class="small text-secondary mb-0">{{ claims|length }} claim record{{ claims|length|pluralize }}</p>
+        </div>
+    </div>
+
+    {% if claims %}
+    <div class="divide-y">
+        {% for claim in claims %}
+        <div class="p-3 p-md-4 border-bottom d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+            <div class="d-flex align-items-start gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-teal"><i class="bi bi-file-earmark-medical"></i></span>
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <span class="fw-semibold small text-dark">{{ claim.claim_code }}</span>
+                        <span class="ws-status-pill ws-status-pill-inline ws-claim-{{ claim.status }}">
+                            <span class="ws-status-dot"></span>{{ claim.get_status_display }}
+                        </span>
+                    </div>
+                    <div class="fw-semibold text-dark">{{ claim.product.name }}</div>
+                    <div class="small text-secondary">{{ claim.issue_reason }} &mdash; {{ claim.claim_description|truncatechars:100 }}</div>
+                </div>
+            </div>
+            <div class="text-md-end flex-shrink-0">
+                <div class="ws-meta-label">Submitted {{ claim.created_at|date:"j M Y" }}</div>
+                <a href="{% url 'claims:detail' claim.pk %}" class="ws-link-teal small text-decoration-none">
+                    View Details <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="p-5 text-center">
+        <p class="small text-secondary mb-3">No warranty claims submitted yet.</p>
+        <a href="{% url 'claims:create' %}" class="btn ws-btn-primary btn-sm">Submit New Claim</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

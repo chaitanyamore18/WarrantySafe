@@ -1,0 +1,165 @@
+{% extends 'admin/portal_base.html' %}
+
+{% block title %}Provider Verification | WarrantySafe{% endblock %}
+{% block page_heading %}Provider Verification{% endblock %}
+
+{% block admin_content %}
+<div class="mb-4">
+    <h2 class="ws-section-hero mb-1">Service Provider Verification</h2>
+    <p class="ws-page-subtitle mb-0">Review provider registration details before granting platform access.</p>
+</div>
+
+<div class="row g-4">
+    <!-- Left Applications Queue -->
+    <div class="col-lg-4">
+        <div class="ws-card p-3">
+            <div class="mb-3">
+                <div class="fw-semibold small text-dark">Pending Applications</div>
+                <div class="ws-meta-label mb-0">{{ stats.pending }} require review</div>
+            </div>
+
+            {% if pending_providers %}
+            <div class="d-flex flex-column gap-2">
+                {% for sp in pending_providers %}
+                <a
+                    href="{% url 'services:admin_provider_list' %}?selected={{ sp.pk }}"
+                    class="p-3 rounded-3 border text-decoration-none d-flex align-items-center justify-content-between gap-2 {% if selected_provider and selected_provider.pk == sp.pk %}bg-success-subtle border-success-subtle{% else %}bg-white{% endif %}"
+                >
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                        <span class="ws-provider-avatar" style="width: 36px; height: 36px; font-size: 0.75rem;">{{ sp.initials }}</span>
+                        <div class="min-w-0">
+                            <div class="small fw-semibold text-dark text-truncate">{{ sp.business_name }}</div>
+                            <div class="ws-meta-label mb-0 text-truncate">{{ sp.contact_name }} &middot; {{ sp.city }}</div>
+                        </div>
+                    </div>
+                    <span class="ws-status-pill ws-status-pill-inline ws-provider-{{ sp.verification_status }}">
+                        {{ sp.get_verification_status_display }}
+                    </span>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="small text-secondary mb-0">No pending provider applications.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Selected Application Detail -->
+    <div class="col-lg-8">
+        {% if selected_provider %}
+        <div class="ws-card p-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 pb-3 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="ws-provider-avatar" style="width: 48px; height: 48px;">{{ selected_provider.initials }}</span>
+                    <div>
+                        <span class="ws-status-pill ws-status-pill-inline ws-provider-{{ selected_provider.verification_status }} mb-1">
+                            <span class="ws-status-dot"></span>{{ selected_provider.get_verification_status_display }}
+                        </span>
+                        <h3 class="h5 fw-bold text-dark mb-0">{{ selected_provider.business_name }}</h3>
+                        <div class="small text-secondary">Application submitted by {{ selected_provider.contact_name }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 small mb-4">
+                <div class="col-sm-6">
+                    <div class="ws-meta-label">Business Owner</div>
+                    <div class="fw-semibold text-dark">{{ selected_provider.contact_name }}</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="ws-meta-label">Business Location</div>
+                    <div class="fw-semibold text-dark">{{ selected_provider.city }}</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="ws-meta-label">Email Address</div>
+                    <div class="fw-semibold text-dark">{{ selected_provider.user.email }}</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="ws-meta-label">Phone Number</div>
+                    <div class="fw-semibold text-dark">{{ selected_provider.phone }}</div>
+                </div>
+                <div class="col-12">
+                    <div class="ws-meta-label">Business Address</div>
+                    <div class="fw-semibold text-dark">{{ selected_provider.address }}</div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="ws-meta-label">Supported Brands</div>
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                        {% for brand in selected_provider.brand_list %}
+                            <span class="badge bg-light text-dark border fw-normal">{{ brand }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="ws-meta-label">Services Offered</div>
+                    <div class="fw-semibold text-dark">{{ selected_provider.services_summary }}</div>
+                </div>
+                <div class="col-12">
+                    <div class="ws-meta-label mb-2">Business Registration / Verification Document</div>
+                    {% if selected_provider.verification_document %}
+                        <div class="ws-invoice-file-card d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                <span class="ws-pdf-badge">
+                                    {% if '.pdf' in selected_provider.verification_document_filename|lower %}PDF{% else %}DOC{% endif %}
+                                </span>
+                                <div class="min-w-0">
+                                    <div class="small fw-semibold text-dark text-truncate">{{ selected_provider.verification_document_filename }}</div>
+                                    <div class="ws-meta-label mb-0">Business verification document &middot; {{ selected_provider.verification_document_size_display }}</div>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <a href="{% url 'services:admin_provider_document' selected_provider.pk %}" target="_blank" rel="noopener" class="btn btn-sm ws-btn-outline py-1 px-2">View Document</a>
+                                <a href="{% url 'services:admin_provider_document' selected_provider.pk %}?download=1" class="btn btn-sm ws-btn-outline py-1 px-2" aria-label="Download verification document">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="small text-secondary">No verification document uploaded.</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if selected_provider.verification_status == 'pending' %}
+            <div class="alert alert-warning small py-2 px-3 mb-4">
+                <i class="bi bi-shield-check me-1"></i>
+                Approval verifies submitted platform information only. It does not certify official brand authorization.
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-end gap-2 pt-3 border-top">
+                <form method="post" class="mb-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="provider_id" value="{{ selected_provider.pk }}">
+                    <input type="hidden" name="decision" value="rejected">
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="bi bi-x-lg me-1"></i>Reject Application
+                    </button>
+                </form>
+                <form method="post" class="mb-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="provider_id" value="{{ selected_provider.pk }}">
+                    <input type="hidden" name="decision" value="verified">
+                    <button type="submit" class="btn ws-btn-primary">
+                        <i class="bi bi-check-lg me-1"></i>Approve Provider
+                    </button>
+                </form>
+            </div>
+            {% else %}
+            <div class="pt-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+                <span class="text-secondary">
+                    This application has already been reviewed ({{ selected_provider.get_verification_status_display }}).
+                </span>
+                <a href="{% url 'services:admin_provider_management' %}" class="ws-link-teal text-decoration-none">
+                    Manage in Provider Management <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="ws-card p-5 text-center small text-secondary">
+            Select a provider application from the left to inspect and verify.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends 'customer/portal_base.html' %}
+
+{% block title %}{{ claim.claim_code }} | WarrantySafe{% endblock %}
+{% block page_heading %}Claim Details{% endblock %}
+
+{% block portal_content %}
+<a href="{% url 'claims:list' %}" class="d-inline-flex align-items-center gap-1 small text-secondary text-decoration-none mb-3">
+    <i class="bi bi-arrow-left"></i> Back to Warranty Claims
+</a>
+
+<div class="ws-card p-4 mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+        <div>
+            <span class="ws-status-pill ws-status-pill-inline ws-claim-{{ claim.status }} mb-2">
+                <span class="ws-status-dot"></span>{{ claim.get_status_display }}
+            </span>
+            <h2 class="h4 fw-bold text-dark mb-1">{{ claim.claim_code }} &mdash; {{ claim.issue_reason }}</h2>
+            <div class="small text-secondary">
+                Product: <a href="{% url 'products:detail' claim.product.pk %}" class="ws-link-teal text-decoration-none">{{ claim.product.name }}</a>
+                &middot; Submitted {{ claim.created_at|date:"j F Y" }}
+            </div>
+        </div>
+    </div>
+
+    <hr class="my-3">
+
+    <div class="mb-3">
+        <div class="ws-meta-label">Claim Description</div>
+        <p class="small text-dark mb-0">{{ claim.claim_description|linebreaksbr }}</p>
+    </div>
+
+    {% if claim.supporting_document %}
+    <div class="mt-4">
+        <div class="ws-meta-label mb-2">Supporting Document</div>
+        <div class="ws-invoice-file-card d-inline-flex align-items-center gap-3">
+            <span class="ws-pdf-badge">DOC</span>
+            <span class="small fw-semibold text-dark">{{ claim.document_filename }}</span>
+            <a href="{% url 'claims:document' claim.pk %}" target="_blank" rel="noopener" class="btn btn-sm ws-btn-outline py-1 px-2">View</a>
+            <a href="{% url 'claims:document' claim.pk %}?download=1" class="btn btn-sm ws-btn-outline py-1 px-2"><i class="bi bi-download"></i></a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

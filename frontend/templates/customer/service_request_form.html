@@ -1,0 +1,90 @@
+{% extends 'customer/portal_base.html' %}
+
+{% block title %}New Service Request | WarrantySafe{% endblock %}
+{% block page_heading %}New Service Request{% endblock %}
+
+{% block portal_content %}
+<div class="ws-product-form-wrapper">
+    <a href="{% url 'services:request_list' %}" class="d-inline-flex align-items-center gap-1 small text-secondary text-decoration-none mb-2">
+        <i class="bi bi-arrow-left"></i> Back to Service Requests
+    </a>
+
+    <div class="mb-4">
+        <h2 class="ws-section-hero mb-1">Request Repair or Service</h2>
+        <p class="ws-page-subtitle mb-0">Choose your registered product and a verified service provider.</p>
+    </div>
+
+    {% if not has_products %}
+    <div class="ws-card p-4 text-center">
+        <p class="small text-secondary mb-3">Please register a product first before requesting service.</p>
+        <a href="{% url 'products:create' %}" class="btn ws-btn-primary btn-sm">Add Product</a>
+    </div>
+    {% elif not has_providers %}
+    <div class="ws-card p-4 text-center">
+        <p class="small text-secondary mb-0">No verified service providers are currently available.</p>
+    </div>
+    {% else %}
+    <form method="post" action="{% url 'services:request_create' %}" class="ws-card" novalidate>
+        {% csrf_token %}
+        <div class="ws-card-header d-flex align-items-center justify-content-between">
+            <h3 class="h6 fw-semibold mb-0 text-dark">Service Request Details</h3>
+            <span class="small text-secondary">Required fields *</span>
+        </div>
+
+        <div class="ws-card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="id_product" class="form-label ws-label">Registered Product *</label>
+                    <select name="product" id="id_product" class="form-select ws-select {% if form.product.errors %}is-invalid{% endif %}" required>
+                        <option value="">Select a product...</option>
+                        {% for p in form.fields.product.queryset %}
+                            <option value="{{ p.pk }}" {% if form.product.value|stringformat:"s" == p.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ p.name }} ({{ p.model_number }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% if form.product.errors %}
+                        <div class="invalid-feedback d-block">{{ form.product.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="col-md-6">
+                    <label for="id_provider" class="form-label ws-label">Verified Service Provider *</label>
+                    <select name="provider" id="id_provider" class="form-select ws-select {% if form.provider.errors %}is-invalid{% endif %}" required>
+                        <option value="">Select a provider...</option>
+                        {% for sp in form.fields.provider.queryset %}
+                            <option value="{{ sp.pk }}" {% if form.provider.value|stringformat:"s" == sp.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ sp.business_name }} ({{ sp.city|default:sp.phone }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% if form.provider.errors %}
+                        <div class="invalid-feedback d-block">{{ form.provider.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="col-12">
+                    <label for="id_issue_description" class="form-label ws-label">Issue Description *</label>
+                    <textarea
+                        name="issue_description"
+                        id="id_issue_description"
+                        rows="4"
+                        placeholder="Describe the hardware or software issue..."
+                        class="form-control {% if form.issue_description.errors %}is-invalid{% endif %}"
+                        required
+                    >{{ form.issue_description.value|default:'' }}</textarea>
+                    {% if form.issue_description.errors %}
+                        <div class="invalid-feedback d-block">{{ form.issue_description.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="ws-card-footer d-flex align-items-center justify-content-end gap-2">
+            <a href="{% url 'services:request_list' %}" class="btn ws-btn-outline">Cancel</a>
+            <button type="submit" class="btn ws-btn-primary">Submit Request</button>
+        </div>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

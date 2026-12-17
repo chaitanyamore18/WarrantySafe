@@ -1,0 +1,132 @@
+{% extends 'provider/portal_base.html' %}
+
+{% block title %}Provider Dashboard | WarrantySafe{% endblock %}
+{% block page_heading %}Dashboard{% endblock %}
+
+{% block provider_content %}
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
+    <div>
+        <h2 class="ws-section-hero mb-1">Welcome, {{ provider.business_name }}</h2>
+        <p class="ws-page-subtitle mb-0">{{ provider.city }} &middot; Supported brands: {{ provider.supported_brands }}</p>
+    </div>
+    <a href="{% url 'services:provider_services' %}" class="btn ws-btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Manage Services
+    </a>
+</div>
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'services:provider_requests' %}" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-teal"><i class="bi bi-wrench"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Total Requests</div>
+                    <div class="ws-kpi-value">{{ stats.total }}</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'services:provider_requests' %}?status=pending" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-amber"><i class="bi bi-clock"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Pending Review</div>
+                    <div class="ws-kpi-value">{{ stats.pending }}</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'services:provider_requests' %}?status=in_progress" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-teal"><i class="bi bi-gear"></i></span>
+                <div>
+                    <div class="ws-kpi-label">In Progress</div>
+                    <div class="ws-kpi-value">{{ stats.in_progress }}</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'services:provider_requests' %}?status=completed" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-green"><i class="bi bi-check-circle"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Completed</div>
+                    <div class="ws-kpi-value">{{ stats.completed }}</div>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Recent Incoming Requests -->
+<div class="ws-card mb-4">
+    <div class="ws-card-header d-flex align-items-center justify-content-between">
+        <h3 class="h6 fw-semibold mb-0 text-dark">Recent Incoming Requests</h3>
+        <a href="{% url 'services:provider_requests' %}" class="ws-link-teal small text-decoration-none">
+            View all <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+    {% if incoming_requests %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light text-secondary text-uppercase" style="font-size: 0.72rem;">
+                <tr>
+                    <th class="ps-4 py-3">Request</th>
+                    <th class="py-3">Customer</th>
+                    <th class="py-3">Product</th>
+                    <th class="py-3">Issue</th>
+                    <th class="py-3">Status</th>
+                    <th class="pe-4 py-3">Update Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sr in incoming_requests %}
+                <tr>
+                    <td class="ps-4 py-3 fw-semibold">{{ sr.reference_code }}</td>
+                    <td class="py-3">
+                        <div class="fw-medium text-dark">
+                            {% if sr.customer.customer_profile %}{{ sr.customer.customer_profile.full_name }}{% else %}{{ sr.customer.get_full_name|default:sr.customer.email|default:sr.customer.username }}{% endif %}
+                        </div>
+                        <div class="text-secondary" style="font-size: 0.76rem;">
+                            {{ sr.customer.email|default:sr.customer.username }}
+                            {% if sr.customer.customer_profile %}
+                                &middot; <i class="bi bi-telephone me-1"></i>{{ sr.customer.customer_profile.phone }}
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td class="py-3">{{ sr.product.name }}</td>
+                    <td class="py-3 text-secondary">{{ sr.issue_description|truncatechars:60 }}</td>
+                    <td class="py-3">
+                        <span class="ws-status-pill ws-status-pill-inline ws-sr-{{ sr.status }}">
+                            <span class="ws-status-dot"></span>{{ sr.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="pe-4 py-3">
+                        <form method="post" class="d-flex flex-wrap gap-1 align-items-center mb-0">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="update_status">
+                            <input type="hidden" name="request_id" value="{{ sr.pk }}">
+                            <select name="status" class="form-select form-select-sm" style="width: auto;">
+                                <option value="accepted" {% if sr.status == 'accepted' %}selected{% endif %}>Accepted</option>
+                                <option value="in_progress" {% if sr.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                                <option value="completed" {% if sr.status == 'completed' %}selected{% endif %}>Completed</option>
+                                <option value="rejected" {% if sr.status == 'rejected' %}selected{% endif %}>Rejected</option>
+                            </select>
+                            <input type="text" name="provider_notes" value="{{ sr.provider_notes }}" placeholder="Notes..." class="form-control form-control-sm" style="width: 130px;">
+                            <button type="submit" class="btn btn-sm ws-btn-primary py-1 px-2">Save</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-4 text-center small text-secondary">No incoming service requests yet.</div>
+    {% endif %}
+</div>
+{% endblock %}

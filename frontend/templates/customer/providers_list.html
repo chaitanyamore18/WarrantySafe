@@ -1,0 +1,120 @@
+{% extends 'customer/portal_base.html' %}
+
+{% block title %}Find Service Providers | WarrantySafe{% endblock %}
+{% block page_heading %}Find Service Providers{% endblock %}
+
+{% block portal_content %}
+<div class="mb-4">
+    <h2 class="ws-section-hero mb-1">Find Service Providers</h2>
+    <p class="ws-page-subtitle mb-0">Discover qualified independent service professionals for your products.</p>
+</div>
+
+<!-- Search & Filter Bar -->
+<form method="get" action="{% url 'services:providers' %}" class="ws-card p-3 mb-4">
+    <div class="row g-2 align-items-center">
+        <div class="col-lg-4">
+            <div class="ws-input-group">
+                <span class="ws-input-icon" aria-hidden="true"><i class="bi bi-search"></i></span>
+                <input
+                    type="search"
+                    name="q"
+                    value="{{ filters.q }}"
+                    placeholder="Search provider or business name..."
+                    class="form-control ws-input"
+                >
+            </div>
+        </div>
+        <div class="col-6 col-lg-2">
+            <select name="brand" class="form-select ws-select">
+                <option value="">All Brands</option>
+                {% for b in brands %}
+                    <option value="{{ b }}" {% if filters.brand == b %}selected{% endif %}>{{ b }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-lg-2">
+            <select name="category" class="form-select ws-select">
+                <option value="">All Categories</option>
+                {% for c in categories %}
+                    <option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-lg-2">
+            <select name="location" class="form-select ws-select">
+                <option value="">All Locations</option>
+                {% for loc in locations %}
+                    <option value="{{ loc }}" {% if filters.location == loc %}selected{% endif %}>{{ loc }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-lg-2">
+            <button type="submit" class="btn ws-btn-primary w-100" style="height: 44px;">
+                <i class="bi bi-search me-1"></i>Search
+            </button>
+        </div>
+    </div>
+</form>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="small">
+        <strong class="text-dark">Service Providers</strong>
+        <span class="text-secondary ms-2">{{ providers|length }} verified provider{{ providers|length|pluralize }}</span>
+    </div>
+    <span class="small text-secondary">Verification indicates platform-verified business information.</span>
+</div>
+
+{% if providers %}
+<div class="row g-3">
+    {% for provider in providers %}
+    <div class="col-md-6 col-xl-4">
+        <div class="ws-card p-4 h-100 d-flex flex-column">
+            <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="ws-provider-avatar">{{ provider.initials }}</span>
+                    <div>
+                        <h3 class="h6 fw-semibold text-dark mb-0">{{ provider.business_name }}</h3>
+                        <div class="small text-secondary">
+                            <i class="bi bi-geo-alt me-1"></i>{{ provider.city|default:"India" }}
+                        </div>
+                    </div>
+                </div>
+                <span class="ws-status-pill ws-status-pill-inline ws-status-active">
+                    <i class="bi bi-check2"></i> Verified
+                </span>
+            </div>
+
+            <p class="small text-secondary mb-3">{{ provider.services_summary }}</p>
+
+            <div class="mb-3">
+                <div class="ws-meta-label mb-1">Supported brands</div>
+                <div class="d-flex flex-wrap gap-1">
+                    {% for brand in provider.brand_list %}
+                        <span class="badge bg-light text-dark border fw-normal">{{ brand }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="small text-secondary mb-3">
+                <i class="bi bi-geo-alt me-1"></i>{{ provider.address }}
+            </div>
+
+            <div class="mt-auto pt-2 border-top d-flex align-items-center justify-content-between">
+                <span class="small text-secondary">{{ provider.phone }}</span>
+                <a href="{% url 'services:request_create' %}?provider={{ provider.pk }}" class="btn btn-sm ws-btn-primary">
+                    Request Service
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="ws-card p-5 text-center">
+    <h3 class="h6 fw-semibold text-dark mb-1">No verified service providers found</h3>
+    <p class="small text-secondary mb-0">
+        Try adjusting your filters or check back once an administrator verifies registered service providers.
+    </p>
+</div>
+{% endif %}
+{% endblock %}

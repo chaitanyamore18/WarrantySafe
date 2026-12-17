@@ -1,0 +1,166 @@
+{% extends 'customer/portal_base.html' %}
+
+{% block title %}Warranty Tracking | WarrantySafe{% endblock %}
+{% block page_heading %}Warranty Tracking{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
+    <div>
+        <h2 class="ws-section-hero mb-1">Warranty Tracking</h2>
+        <p class="ws-page-subtitle mb-0">Monitor coverage start dates, durations, expiry dates, and remaining days.</p>
+    </div>
+    <a href="{% url 'products:create' %}" class="btn ws-btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Add Product
+    </a>
+</div>
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'products:warranty_tracking' %}" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-start justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="ws-kpi-icon ws-kpi-icon-teal"><i class="bi bi-shield-check"></i></span>
+                    <div>
+                        <div class="ws-kpi-label">Total Tracked</div>
+                        <div class="ws-kpi-value">{{ stats.total }}</div>
+                        <div class="ws-kpi-sub">Registered products</div>
+                    </div>
+                </div>
+                <i class="bi bi-arrow-right text-muted small"></i>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'products:warranty_tracking' %}?status=active" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-start justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="ws-kpi-icon ws-kpi-icon-green"><i class="bi bi-check-circle"></i></span>
+                    <div>
+                        <div class="ws-kpi-label">Active Warranties</div>
+                        <div class="ws-kpi-value">{{ stats.active }}</div>
+                        <div class="ws-kpi-sub">More than 90 days left</div>
+                    </div>
+                </div>
+                <i class="bi bi-arrow-right text-muted small"></i>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'products:warranty_tracking' %}?status=expiring_soon" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-start justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="ws-kpi-icon ws-kpi-icon-amber"><i class="bi bi-clock"></i></span>
+                    <div>
+                        <div class="ws-kpi-label">Expiring Soon</div>
+                        <div class="ws-kpi-value">{{ stats.expiring_soon }}</div>
+                        <div class="ws-kpi-sub">Within next 90 days</div>
+                    </div>
+                </div>
+                <i class="bi bi-arrow-right text-muted small"></i>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a href="{% url 'products:warranty_tracking' %}?status=expired" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-start justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="ws-kpi-icon ws-kpi-icon-red"><i class="bi bi-exclamation-triangle"></i></span>
+                    <div>
+                        <div class="ws-kpi-label">Expired</div>
+                        <div class="ws-kpi-value">{{ stats.expired }}</div>
+                        <div class="ws-kpi-sub">Coverage has ended</div>
+                    </div>
+                </div>
+                <i class="bi bi-arrow-right text-muted small"></i>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Warranty Table Card -->
+<div class="ws-card">
+    <div class="ws-card-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div>
+            <h3 class="h6 fw-semibold mb-0 text-dark">Coverage Schedule</h3>
+            <p class="small text-secondary mb-0">Sorted by nearest warranty expiry date</p>
+        </div>
+
+        <form method="get" action="{% url 'products:warranty_tracking' %}" class="d-flex flex-wrap align-items-center gap-2 mb-0">
+            <div class="ws-input-group" style="min-width: 220px;">
+                <span class="ws-input-icon" aria-hidden="true"><i class="bi bi-search"></i></span>
+                <input
+                    type="search"
+                    name="q"
+                    value="{{ filters.q }}"
+                    placeholder="Search products..."
+                    class="form-control ws-input"
+                    style="height: 38px;"
+                >
+            </div>
+            <select name="status" class="form-select ws-select" style="height: 38px; width: auto;" onchange="this.form.submit()">
+                <option value="">All Statuses</option>
+                <option value="active" {% if filters.status == 'active' %}selected{% endif %}>Active</option>
+                <option value="expiring_soon" {% if filters.status == 'expiring_soon' %}selected{% endif %}>Expiring Soon</option>
+                <option value="expired" {% if filters.status == 'expired' %}selected{% endif %}>Expired</option>
+            </select>
+        </form>
+    </div>
+
+    {% if products %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light text-secondary text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.05em;">
+                <tr>
+                    <th class="ps-4 py-3">Product</th>
+                    <th class="py-3">Purchase Date</th>
+                    <th class="py-3">Duration</th>
+                    <th class="py-3">Expiry Date</th>
+                    <th class="py-3">Remaining</th>
+                    <th class="py-3">Status</th>
+                    <th class="pe-4 py-3 text-end">Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <td class="ps-4 py-3">
+                        <div class="fw-semibold text-dark">{{ product.name }}</div>
+                        <div class="text-secondary" style="font-size: 0.76rem;">{{ product.brand }} &middot; {{ product.model_number }}</div>
+                    </td>
+                    <td class="py-3 text-dark">{{ product.purchase_date|date:"j M Y" }}</td>
+                    <td class="py-3 text-dark">{{ product.warranty_duration_months }} months</td>
+                    <td class="py-3 fw-medium text-dark">{{ product.warranty_expiry_date|date:"j M Y" }}</td>
+                    <td class="py-3">
+                        {% if product.days_remaining > 0 %}
+                            <span class="fw-medium text-dark">{{ product.days_remaining }} day{{ product.days_remaining|pluralize }}</span>
+                        {% elif product.days_remaining == 0 %}
+                            <span class="fw-semibold text-warning">Expires today</span>
+                        {% else %}
+                            <span class="text-danger">Expired</span>
+                        {% endif %}
+                    </td>
+                    <td class="py-3">
+                        <span class="ws-status-pill ws-status-pill-inline ws-status-{{ product.warranty_status }}">
+                            <span class="ws-status-dot"></span>{{ product.warranty_status_label }}
+                        </span>
+                    </td>
+                    <td class="pe-4 py-3 text-end">
+                        <a href="{% url 'products:detail' product.pk %}" class="btn btn-sm ws-btn-outline py-1 px-2">View</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-5 text-center">
+        <p class="small text-secondary mb-3">No warranties match the current filter.</p>
+        <a href="{% url 'products:create' %}" class="btn ws-btn-primary btn-sm">Add Product</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
