@@ -54,10 +54,15 @@
                     <i class="bi bi-clock-history"></i>
                     <span>Repair History</span>
                 </a>
-                <span class="ws-nav-item ws-nav-disabled" title="Coming in next milestone">
-                    <i class="bi bi-chat-square-text"></i>
-                    <span>Messages</span>
-                </span>
+                <a href="{% url 'services:customer_messages' %}" class="ws-nav-item {% if active_menu == 'messages' %}active{% endif %} justify-content-between">
+                    <span class="d-inline-flex align-items-center gap-2">
+                        <i class="bi bi-chat-square-text"></i>
+                        <span>Messages</span>
+                    </span>
+                    {% if unread_messages_count %}
+                        <span class="badge rounded-pill bg-success">{{ unread_messages_count }}</span>
+                    {% endif %}
+                </a>
                 <a href="{% url 'accounts:profile' %}" class="ws-nav-item {% if active_menu == 'profile' %}active{% endif %}">
                     <i class="bi bi-person"></i>
                     <span>My Profile</span>

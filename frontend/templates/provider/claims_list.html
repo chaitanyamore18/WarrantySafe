@@ -1,35 +1,35 @@
-{% extends 'admin/portal_base.html' %}
+{% extends 'provider/portal_base.html' %}
 
 {% block title %}Warranty Claims | WarrantySafe{% endblock %}
 {% block page_heading %}Warranty Claims{% endblock %}
 
-{% block admin_content %}
+{% block provider_content %}
 <div class="mb-4">
-    <h2 class="ws-section-hero mb-1">Warranty Claim Management</h2>
-    <p class="ws-page-subtitle mb-0">Review submitted warranty claims, inspect supporting documents, and update claim statuses.</p>
+    <h2 class="ws-section-hero mb-1">Warranty Claims</h2>
+    <p class="ws-page-subtitle mb-0">Verify customer purchase invoices, warranty dates, and approve or reject warranty claims.</p>
 </div>
 
 <div class="row g-3 mb-4">
     <div class="col-6 col-xl-3">
-        <a href="{% url 'claims:admin_list' %}" class="ws-kpi-card text-decoration-none">
+        <a href="{% url 'claims:provider_list' %}" class="ws-kpi-card text-decoration-none">
             <div class="ws-kpi-label">Total Claims</div>
             <div class="ws-kpi-value">{{ stats.total }}</div>
         </a>
     </div>
     <div class="col-6 col-xl-3">
-        <a href="{% url 'claims:admin_list' %}?status=pending" class="ws-kpi-card text-decoration-none">
+        <a href="{% url 'claims:provider_list' %}?status=pending" class="ws-kpi-card text-decoration-none">
             <div class="ws-kpi-label">Pending</div>
             <div class="ws-kpi-value">{{ stats.pending }}</div>
         </a>
     </div>
     <div class="col-6 col-xl-3">
-        <a href="{% url 'claims:admin_list' %}?status=under_review" class="ws-kpi-card text-decoration-none">
+        <a href="{% url 'claims:provider_list' %}?status=under_review" class="ws-kpi-card text-decoration-none">
             <div class="ws-kpi-label">Under Review</div>
             <div class="ws-kpi-value">{{ stats.under_review }}</div>
         </a>
     </div>
     <div class="col-6 col-xl-3">
-        <a href="{% url 'claims:admin_list' %}?status=approved" class="ws-kpi-card text-decoration-none">
+        <a href="{% url 'claims:provider_list' %}?status=approved" class="ws-kpi-card text-decoration-none">
             <div class="ws-kpi-label">Approved</div>
             <div class="ws-kpi-value">{{ stats.approved }}</div>
         </a>
@@ -59,7 +59,7 @@
 
 <div class="ws-card">
     <div class="ws-card-header">
-        <h3 class="h6 fw-semibold mb-0 text-dark">Submitted Claims ({{ claims|length }})</h3>
+        <h3 class="h6 fw-semibold mb-0 text-dark">Assigned Warranty Claims ({{ claims|length }})</h3>
     </div>
     {% if claims %}
     <div class="table-responsive">
@@ -82,7 +82,10 @@
                         <div class="fw-medium text-dark">
                             {% if claim.customer.customer_profile %}{{ claim.customer.customer_profile.full_name }}{% else %}{{ claim.customer.email|default:claim.customer.username }}{% endif %}
                         </div>
-                        <div class="text-secondary">{{ claim.customer.email|default:claim.customer.username }}</div>
+                        <div class="text-secondary">
+                            {{ claim.customer.email|default:claim.customer.username }}
+                            {% if claim.customer.customer_profile %}&middot; {{ claim.customer.customer_profile.phone }}{% endif %}
+                        </div>
                     </td>
                     <td class="py-3">
                         <div class="fw-medium text-dark">{{ claim.product.name }}</div>
@@ -95,7 +98,7 @@
                         </span>
                     </td>
                     <td class="pe-4 py-3 text-end">
-                        <a href="{% url 'claims:admin_detail' claim.pk %}" class="btn btn-sm ws-btn-primary py-1 px-2">Review</a>
+                        <a href="{% url 'claims:provider_detail' claim.pk %}" class="btn btn-sm ws-btn-primary py-1 px-2">Review</a>
                     </td>
                 </tr>
                 {% endfor %}
@@ -103,7 +106,7 @@
         </table>
     </div>
     {% else %}
-    <div class="p-4 text-center small text-secondary">No warranty claims match the current filter.</div>
+    <div class="p-4 text-center small text-secondary">No warranty claims assigned yet.</div>
     {% endif %}
 </div>
 {% endblock %}

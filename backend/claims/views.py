@@ -1,22 +1,17 @@
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
 from products.models import Product
-from services.models import ServiceProvider
 
-from .forms import AdminClaimUpdateForm, WarrantyClaimForm
+from .forms import ProviderClaimUpdateForm, WarrantyClaimForm
 from .models import WarrantyClaim
-
-
-def _is_staff_user(user):
-    return user.is_authenticated and user.is_staff
 
 
 @login_required
 def claim_list(request):
-    base_qs = WarrantyClaim.objects.filter(customer=request.user).select_related('product')
+    base_qs = WarrantyClaim.objects.filter(customer=request.user).select_related('product', 'provider')
     all_claims = list(base_qs)
 
     stats = {
@@ -80,7 +75,7 @@ def claim_create(request):
             claim.save()
             messages.success(
                 request,
-                f'Warranty claim {claim.claim_code} submitted successfully.',
+                f'Warranty claim {claim.claim_code} submitted to {claim.provider.business_name}.',
             )
             return redirect('claims:detail', pk=claim.pk)
         messages.error(request, 'Please correct the highlighted errors below.')
@@ -93,6 +88,7 @@ def claim_create(request):
         {
             'form': form,
             'has_products': Product.objects.filter(owner=request.user).exists(),
+            'has_authorised_providers': form.fields['provider'].queryset.exists(),
             'active_menu': 'claims',
         },
     )
@@ -101,7 +97,7 @@ def claim_create(request):
 @login_required
 def claim_detail(request, pk):
     claim = get_object_or_404(
-        WarrantyClaim.objects.select_related('product'),
+        WarrantyClaim.objects.select_related('product', 'provider'),
         pk=pk,
         customer=request.user,
     )
@@ -128,21 +124,25 @@ def claim_document(request, pk):
     )
 
 
-@user_passes_test(_is_staff_user, login_url='services:admin_login')
-def admin_claim_list(request):
+@login_required
+def provider_claim_list(request):
+    provider = getattr(request.user, 'provider_profile', None)
+    if provider is None:
+        messages.error(request, 'This page is restricted to Service Provider accounts.')
+        return redirect('accounts:dashboard')
+
     all_claims = list(
-        WarrantyClaim.objects.select_related(
+        WarrantyClaim.objects.filter(provider=provider).select_related(
             'product',
             'customer',
             'customer__customer_profile',
-        ).all()
+        )
     )
     stats = {
         'total': len(all_claims),
         'pending': sum(1 for c in all_claims if c.status == 'pending'),
         'under_review': sum(1 for c in all_claims if c.status == 'under_review'),
         'approved': sum(1 for c in all_claims if c.status == 'approved'),
-        'rejected': sum(1 for c in all_claims if c.status == 'rejected'),
     }
 
     q = request.GET.get('q', '').strip()
@@ -158,31 +158,30 @@ def admin_claim_list(request):
             or q_lower in c.product.name.lower()
             or q_lower in c.product.brand.lower()
             or q_lower in (c.customer.email or '').lower()
-            or q_lower in (
-                c.customer.customer_profile.full_name.lower()
-                if hasattr(c.customer, 'customer_profile')
-                else ''
-            )
         ]
     if status_filter in {'pending', 'under_review', 'approved', 'rejected', 'completed'}:
         claims = [c for c in claims if c.status == status_filter]
 
-    pending_badge_count = ServiceProvider.objects.filter(verification_status='pending').count()
     return render(
         request,
-        'admin/claims_list.html',
+        'provider/claims_list.html',
         {
+            'provider': provider,
             'claims': claims,
             'stats': stats,
             'filters': {'q': q, 'status': status_filter},
-            'pending_badge_count': pending_badge_count,
             'active_menu': 'claims',
         },
     )
 
 
-@user_passes_test(_is_staff_user, login_url='services:admin_login')
-def admin_claim_detail(request, pk):
+@login_required
+def provider_claim_detail(request, pk):
+    provider = getattr(request.user, 'provider_profile', None)
+    if provider is None:
+        messages.error(request, 'This page is restricted to Service Provider accounts.')
+        return redirect('accounts:dashboard')
+
     claim = get_object_or_404(
         WarrantyClaim.objects.select_related(
             'product',
@@ -190,10 +189,11 @@ def admin_claim_detail(request, pk):
             'customer__customer_profile',
         ),
         pk=pk,
+        provider=provider,
     )
 
     if request.method == 'POST':
-        form = AdminClaimUpdateForm(request.POST)
+        form = ProviderClaimUpdateForm(request.POST)
         if form.is_valid():
             claim.status = form.cleaned_data['status']
             claim.admin_notes = form.cleaned_data['admin_notes']
@@ -202,32 +202,34 @@ def admin_claim_detail(request, pk):
                 request,
                 f'Claim {claim.claim_code} updated to {claim.get_status_display()}.',
             )
-            return redirect('claims:admin_detail', pk=claim.pk)
+            return redirect('claims:provider_detail', pk=claim.pk)
         messages.error(request, 'Please correct the errors below.')
     else:
-        form = AdminClaimUpdateForm(
+        form = ProviderClaimUpdateForm(
             initial={
                 'status': claim.status if claim.status != 'completed' else 'approved',
                 'admin_notes': claim.admin_notes,
             }
         )
 
-    pending_badge_count = ServiceProvider.objects.filter(verification_status='pending').count()
     return render(
         request,
-        'admin/claim_detail.html',
+        'provider/claim_detail.html',
         {
+            'provider': provider,
             'claim': claim,
             'form': form,
-            'pending_badge_count': pending_badge_count,
             'active_menu': 'claims',
         },
     )
 
 
-@user_passes_test(_is_staff_user, login_url='services:admin_login')
-def admin_claim_document(request, pk):
-    claim = get_object_or_404(WarrantyClaim, pk=pk)
+@login_required
+def provider_claim_document(request, pk):
+    provider = getattr(request.user, 'provider_profile', None)
+    if provider is None:
+        raise Http404('Provider access required.')
+    claim = get_object_or_404(WarrantyClaim, pk=pk, provider=provider)
     if not claim.supporting_document:
         raise Http404('No supporting document uploaded.')
     as_attachment = request.GET.get('download') == '1'
@@ -238,9 +240,12 @@ def admin_claim_document(request, pk):
     )
 
 
-@user_passes_test(_is_staff_user, login_url='services:admin_login')
-def admin_claim_invoice(request, pk):
-    claim = get_object_or_404(WarrantyClaim.objects.select_related('product'), pk=pk)
+@login_required
+def provider_claim_invoice(request, pk):
+    provider = getattr(request.user, 'provider_profile', None)
+    if provider is None:
+        raise Http404('Provider access required.')
+    claim = get_object_or_404(WarrantyClaim.objects.select_related('product'), pk=pk, provider=provider)
     if not claim.product.invoice_file:
         raise Http404('No purchase invoice uploaded for this product.')
     as_attachment = request.GET.get('download') == '1'

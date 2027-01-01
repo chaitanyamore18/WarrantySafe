@@ -4,6 +4,7 @@ from django.contrib.auth.models import User
 from django.db import models
 
 from products.models import Product
+from services.models import ServiceProvider
 
 
 class WarrantyClaim(models.Model):
@@ -25,6 +26,13 @@ class WarrantyClaim(models.Model):
     product = models.ForeignKey(
         Product,
         on_delete=models.CASCADE,
+        related_name='warranty_claims',
+    )
+    provider = models.ForeignKey(
+        ServiceProvider,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name='warranty_claims',
     )
     issue_reason = models.CharField(max_length=150)

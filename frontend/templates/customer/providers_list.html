@@ -143,11 +143,16 @@
                 <i class="bi bi-geo-alt me-1"></i>{{ provider.address }}
             </div>
 
-            <div class="mt-auto pt-2 border-top d-flex align-items-center justify-content-between">
+            <div class="mt-auto pt-2 border-top d-flex align-items-center justify-content-between gap-2">
                 <span class="small text-secondary">{{ provider.phone }}</span>
-                <a href="{% url 'services:request_create' %}?provider={{ provider.pk }}" class="btn btn-sm ws-btn-primary">
-                    Request Service
-                </a>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{% url 'services:customer_start_conversation' provider.pk %}" class="btn btn-sm ws-btn-outline">
+                        Message
+                    </a>
+                    <a href="{% url 'services:request_create' %}?provider={{ provider.pk }}" class="btn btn-sm ws-btn-primary">
+                        Request Service
+                    </a>
+                </div>
             </div>
         </div>
     </div>

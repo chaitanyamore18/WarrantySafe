@@ -94,9 +94,12 @@
                     </td>
                     <td class="py-3 text-dark">
                         {{ sr.provider.business_name }}
-                        <div class="ws-meta-label mb-0">
+                        <div class="ws-meta-label mb-1">
                             {% if sr.provider.is_authorised_provider %}Manufacturer-Authorised{% else %}Independent Provider{% endif %}
                         </div>
+                        <a href="{% url 'services:customer_start_conversation' sr.provider.pk %}" class="ws-link-teal" style="font-size: 0.75rem;">
+                            <i class="bi bi-chat-square-text me-1"></i>Message
+                        </a>
                     </td>
                     <td class="py-3 text-secondary">
                         {{ sr.issue_description|truncatechars:70 }}

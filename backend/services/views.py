@@ -12,6 +12,7 @@ from products.models import Product
 
 from .forms import (
     AdminLoginForm,
+    MessageForm,
     ProviderLoginForm,
     ProviderProfileForm,
     ProviderRegistrationForm,
@@ -19,7 +20,14 @@ from .forms import (
     ServiceRequestForm,
     ServiceRequestStatusForm,
 )
-from .models import BrandAuthorisation, ProviderService, ServiceProvider, ServiceRequest
+from .models import (
+    BrandAuthorisation,
+    Conversation,
+    Message,
+    ProviderService,
+    ServiceProvider,
+    ServiceRequest,
+)
 
 
 def _split_name(full_name):
@@ -190,6 +198,8 @@ def service_request_create(request):
     initial = {}
     if claim is not None:
         initial['product'] = claim.product_id
+        if claim.provider_id:
+            initial['provider'] = claim.provider_id
         initial['issue_description'] = f'[{claim.claim_code}] {claim.issue_reason}: {claim.claim_description}'
     else:
         if request.GET.get('provider', '').isdigit():
@@ -397,6 +407,21 @@ def provider_dashboard(request):
         'completed': sum(1 for r in incoming_requests if r.status == 'completed'),
     }
 
+    recent_claims = []
+    claim_stats = {'total': 0, 'pending': 0, 'approved': 0}
+    if provider.is_authorised_provider:
+        all_claims = list(
+            provider.warranty_claims.select_related(
+                'product', 'customer', 'customer__customer_profile'
+            )
+        )
+        recent_claims = all_claims[:5]
+        claim_stats = {
+            'total': len(all_claims),
+            'pending': sum(1 for c in all_claims if c.status in {'pending', 'under_review'}),
+            'approved': sum(1 for c in all_claims if c.status == 'approved'),
+        }
+
     return render(
         request,
         'provider/dashboard.html',
@@ -406,6 +431,8 @@ def provider_dashboard(request):
             'offered_services': offered_services,
             'service_form': service_form,
             'stats': stats,
+            'recent_claims': recent_claims,
+            'claim_stats': claim_stats,
             'active_menu': 'dashboard',
         },
     )
@@ -695,6 +722,9 @@ def admin_provider_list(request):
         if decision in {'verified', 'rejected', 'pending'}:
             provider.verification_status = decision
             provider.save(update_fields=['verification_status', 'updated_at'])
+            if decision == 'verified' and provider.provider_type == 'authorised':
+                _sync_brand_authorisations(provider)
+                provider.brand_authorisations.filter(status='pending').update(status='approved')
             messages.success(
                 request,
                 f'{provider.business_name} marked as {provider.get_verification_status_display()}.',
@@ -797,3 +827,187 @@ def admin_provider_management(request):
             'active_menu': 'provider_mgmt',
         },
     )
+
+
+def _prepare_conversations(queryset, current_user, search_query, is_provider):
+    """Attach last_message and unread_count to each conversation and apply search."""
+    q_lower = search_query.lower()
+    items = []
+    for conv in queryset:
+        if q_lower:
+            if is_provider:
+                cust_name = (
+                    conv.customer.customer_profile.full_name
+                    if hasattr(conv.customer, 'customer_profile')
+                    else ''
+                )
+                target_text = f'{cust_name} {conv.customer.email} {conv.customer.username}'.lower()
+            else:
+                target_text = f'{conv.provider.business_name} {conv.provider.city}'.lower()
+            if q_lower not in target_text:
+                continue
+
+        msgs = list(conv.messages.all())
+        conv.last_message = msgs[-1] if msgs else None
+        conv.unread_count = sum(
+            1 for m in msgs if not m.is_read and m.sender_id != current_user.id
+        )
+        items.append(conv)
+    return items
+
+
+@login_required
+def customer_messages(request, pk=None):
+    base_qs = (
+        Conversation.objects.filter(customer=request.user)
+        .select_related('provider')
+        .prefetch_related('messages')
+    )
+    q = request.GET.get('q', '').strip()
+    conversations = _prepare_conversations(base_qs, request.user, q, is_provider=False)
+
+    active_conv = None
+    if pk is not None:
+        active_conv = get_object_or_404(
+            Conversation.objects.select_related('provider'),
+            pk=pk,
+            customer=request.user,
+        )
+    elif conversations:
+        active_conv = conversations[0]
+
+    form = MessageForm()
+    if active_conv is not None:
+        # Mark incoming messages from the provider as read
+        active_conv.messages.filter(is_read=False).exclude(sender=request.user).update(is_read=True)
+        # Keep sidebar badge count accurate for active conversation
+        for c in conversations:
+            if c.pk == active_conv.pk:
+                c.unread_count = 0
+
+        if request.method == 'POST':
+            form = MessageForm(request.POST)
+            if form.is_valid():
+                Message.objects.create(
+                    conversation=active_conv,
+                    sender=request.user,
+                    body=form.cleaned_data['body'],
+                )
+                active_conv.save(update_fields=['updated_at'])
+                return redirect('services:customer_messages_detail', pk=active_conv.pk)
+            messages.error(request, 'Please type a message before sending.')
+
+    chat_messages = (
+        active_conv.messages.select_related('sender').all() if active_conv else []
+    )
+    return render(
+        request,
+        'customer/messages.html',
+        {
+            'conversations': conversations,
+            'active_conv': active_conv,
+            'chat_messages': chat_messages,
+            'form': form,
+            'search_query': q,
+            'active_menu': 'messages',
+        },
+    )
+
+
+@login_required
+def customer_start_conversation(request, provider_id):
+    provider = get_object_or_404(
+        ServiceProvider,
+        pk=provider_id,
+        verification_status='verified',
+    )
+    conv, _ = Conversation.objects.get_or_create(
+        customer=request.user,
+        provider=provider,
+    )
+    return redirect('services:customer_messages_detail', pk=conv.pk)
+
+
+@login_required
+def provider_messages(request, pk=None):
+    provider = getattr(request.user, 'provider_profile', None)
+    if provider is None:
+        messages.error(request, 'This page is restricted to Service Provider accounts.')
+        return redirect('accounts:dashboard')
+
+    base_qs = (
+        Conversation.objects.filter(provider=provider)
+        .select_related('customer', 'customer__customer_profile')
+        .prefetch_related('messages')
+    )
+    q = request.GET.get('q', '').strip()
+    conversations = _prepare_conversations(base_qs, request.user, q, is_provider=True)
+
+    active_conv = None
+    if pk is not None:
+        active_conv = get_object_or_404(
+            Conversation.objects.select_related('customer', 'customer__customer_profile'),
+            pk=pk,
+            provider=provider,
+        )
+    elif conversations:
+        active_conv = conversations[0]
+
+    form = MessageForm()
+    if active_conv is not None:
+        active_conv.messages.filter(is_read=False).exclude(sender=request.user).update(is_read=True)
+        for c in conversations:
+            if c.pk == active_conv.pk:
+                c.unread_count = 0
+
+        if request.method == 'POST':
+            form = MessageForm(request.POST)
+            if form.is_valid():
+                Message.objects.create(
+                    conversation=active_conv,
+                    sender=request.user,
+                    body=form.cleaned_data['body'],
+                )
+                active_conv.save(update_fields=['updated_at'])
+                return redirect('services:provider_messages_detail', pk=active_conv.pk)
+            messages.error(request, 'Please type a message before sending.')
+
+    chat_messages = (
+        active_conv.messages.select_related('sender').all() if active_conv else []
+    )
+    return render(
+        request,
+        'provider/messages.html',
+        {
+            'provider': provider,
+            'conversations': conversations,
+            'active_conv': active_conv,
+            'chat_messages': chat_messages,
+            'form': form,
+            'search_query': q,
+            'active_menu': 'messages',
+        },
+    )
+
+
+@login_required
+def provider_start_conversation(request, customer_id):
+    provider = getattr(request.user, 'provider_profile', None)
+    if provider is None:
+        messages.error(request, 'This page is restricted to Service Provider accounts.')
+        return redirect('accounts:dashboard')
+
+    customer = get_object_or_404(User, pk=customer_id)
+    has_relationship = (
+        ServiceRequest.objects.filter(provider=provider, customer=customer).exists()
+        or WarrantyClaim.objects.filter(provider=provider, customer=customer).exists()
+        or Conversation.objects.filter(provider=provider, customer=customer).exists()
+    )
+    if not has_relationship:
+        raise Http404('No service request or claim found for this customer.')
+
+    conv, _ = Conversation.objects.get_or_create(
+        customer=customer,
+        provider=provider,
+    )
+    return redirect('services:provider_messages_detail', pk=conv.pk)

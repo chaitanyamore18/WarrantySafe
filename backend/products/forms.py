@@ -15,8 +15,8 @@ MAX_INVOICE_BYTES = 10 * 1024 * 1024
 class ProductForm(forms.ModelForm):
     """Validates product registration, warranty dates, and uploaded files."""
 
-    brand = forms.ChoiceField(
-        choices=Product.BRAND_CHOICES,
+    brand = forms.CharField(
+        max_length=100,
         required=True,
         error_messages={'required': 'Brand is required.'},
     )
@@ -69,6 +69,12 @@ class ProductForm(forms.ModelForm):
         value = self.cleaned_data.get('name', '').strip()
         if not value:
             raise forms.ValidationError('Product name is required.')
+        return value
+
+    def clean_brand(self):
+        value = self.cleaned_data.get('brand', '').strip()
+        if not value:
+            raise forms.ValidationError('Brand is required.')
         return value
 
     def clean_model_number(self):
