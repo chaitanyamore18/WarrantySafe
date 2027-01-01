@@ -60,16 +60,39 @@
 
                 <div class="col-md-6">
                     <label for="id_brand" class="form-label ws-label">Brand *</label>
-                    <select
+                    <input
+                        type="text"
                         name="brand"
                         id="id_brand"
-                        class="form-select ws-select {% if form.brand.errors %}is-invalid{% endif %}"
+                        list="brandSuggestions"
+                        value="{{ form.brand.value|default:'' }}"
+                        placeholder="e.g. ASUS, Samsung, Redmi, Apple"
+                        class="form-control ws-input ws-input-plain {% if form.brand.errors %}is-invalid{% endif %}"
                         required
                     >
-                        {% for value, label in form.fields.brand.choices %}
-                            <option value="{{ value }}" {% if form.brand.value == value %}selected{% endif %}>{{ label }}</option>
-                        {% endfor %}
-                    </select>
+                    <datalist id="brandSuggestions">
+                        <option value="ASUS">
+                        <option value="Apple">
+                        <option value="Samsung">
+                        <option value="Redmi">
+                        <option value="Xiaomi">
+                        <option value="OnePlus">
+                        <option value="Realme">
+                        <option value="Vivo">
+                        <option value="OPPO">
+                        <option value="LG">
+                        <option value="Sony">
+                        <option value="Whirlpool">
+                        <option value="Dell">
+                        <option value="HP">
+                        <option value="Lenovo">
+                        <option value="Acer">
+                        <option value="Bosch">
+                        <option value="Philips">
+                        <option value="IFB">
+                        <option value="Haier">
+                        <option value="Voltas">
+                    </datalist>
                     {% if form.brand.errors %}
                         <div class="invalid-feedback d-block">{{ form.brand.errors|striptags }}</div>
                     {% endif %}
@@ -182,10 +205,20 @@
                     <div class="ws-upload-row {% if form.product_image.errors %}border-danger{% endif %}">
                         <div class="d-flex align-items-center gap-3">
                             <div class="ws-upload-preview" id="productImagePreviewBox">
-                                <i class="bi bi-image text-secondary fs-4"></i>
+                                {% if is_edit and product.product_image %}
+                                    <img src="{{ product.product_image.url }}" alt="{{ product.name }}">
+                                {% else %}
+                                    <i class="bi bi-image text-secondary fs-4"></i>
+                                {% endif %}
                             </div>
                             <div>
-                                <div class="fw-semibold small text-dark" id="productImageLabel">Upload a product image</div>
+                                <div class="fw-semibold small text-dark" id="productImageLabel">
+                                    {% if is_edit and product.product_image %}
+                                        Current image (click Browse to replace)
+                                    {% else %}
+                                        Upload a product image
+                                    {% endif %}
+                                </div>
                                 <div class="small text-secondary">JPG, PNG or WEBP (max 5 MB) &middot; Optional</div>
                             </div>
                         </div>
@@ -213,7 +246,11 @@
                             <i class="bi bi-upload"></i>
                         </span>
                         <span class="fw-semibold small text-dark" id="invoiceFileLabel">
-                            Click to select an invoice or purchase receipt
+                            {% if is_edit and product.invoice_file %}
+                                Current invoice: {{ product.invoice_filename }} (click to replace)
+                            {% else %}
+                                Click to select an invoice or purchase receipt
+                            {% endif %}
                         </span>
                         <span class="small text-secondary">PDF, JPG, PNG or WEBP (max 10 MB)</span>
                     </label>

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import BrandAuthorisation, ProviderService, ServiceProvider, ServiceRequest
+from .models import BrandAuthorisation, Conversation, Message, ProviderService, ServiceProvider, ServiceRequest
 
 
 @admin.register(ServiceProvider)
@@ -29,3 +29,15 @@ class ServiceRequestAdmin(admin.ModelAdmin):
     list_display = ('id', 'product', 'customer', 'provider', 'status', 'created_at')
     list_filter = ('status',)
     search_fields = ('product__name', 'customer__email', 'provider__business_name')
+
+
+@admin.register(Conversation)
+class ConversationAdmin(admin.ModelAdmin):
+    list_display = ('id', 'customer', 'provider', 'updated_at')
+    search_fields = ('customer__email', 'provider__business_name')
+
+
+@admin.register(Message)
+class MessageAdmin(admin.ModelAdmin):
+    list_display = ('id', 'conversation', 'sender', 'is_read', 'created_at')
+    list_filter = ('is_read',)

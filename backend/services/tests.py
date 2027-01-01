@@ -378,3 +378,84 @@ class ServicesWorkflowTests(TestCase):
         )
         claim.refresh_from_db()
         self.assertEqual(claim.status, 'completed')
+
+    def test_customer_and_provider_messaging_flow(self):
+        from .models import Conversation, Message
+
+        prov_user = User.objects.create_user(
+            username='chatprov@example.com',
+            email='chatprov@example.com',
+            password='Password123',
+        )
+        provider = ServiceProvider.objects.create(
+            user=prov_user,
+            provider_type='independent',
+            contact_name='Chat Owner',
+            phone='9876543210',
+            business_name='ChatCare Services',
+            city='Pune',
+            address='5 JM Road',
+            services_summary='General repairs',
+            product_categories='Laptop & Computer',
+            supported_brands='ASUS',
+            verification_status='verified',
+        )
+        other_customer = User.objects.create_user(
+            username='othercust@example.com',
+            email='othercust@example.com',
+            password='Password123',
+        )
+
+        # Customer starts conversation and sends a message
+        self.client.force_login(self.customer)
+        start_res = self.client.get(
+            reverse('services:customer_start_conversation', args=[provider.pk]),
+            follow=True,
+        )
+        conv = Conversation.objects.get(customer=self.customer, provider=provider)
+        self.assertRedirects(
+            start_res,
+            reverse('services:customer_messages_detail', args=[conv.pk]),
+        )
+
+        # Empty message rejected
+        empty_res = self.client.post(
+            reverse('services:customer_messages_detail', args=[conv.pk]),
+            {'body': '   '},
+        )
+        self.assertEqual(empty_res.status_code, 200)
+        self.assertContains(empty_res, 'Please type a message before sending.')
+
+        # Valid message saved
+        self.client.post(
+            reverse('services:customer_messages_detail', args=[conv.pk]),
+            {'body': 'When can I bring my laptop for inspection?'},
+        )
+        self.assertEqual(Message.objects.filter(conversation=conv).count(), 1)
+
+        # Other customer cannot access this conversation
+        self.client.force_login(other_customer)
+        self.assertEqual(
+            self.client.get(reverse('services:customer_messages_detail', args=[conv.pk])).status_code,
+            404,
+        )
+
+        # Provider cannot start conversation with unrelated customer
+        self.client.force_login(prov_user)
+        self.assertEqual(
+            self.client.get(reverse('services:provider_start_conversation', args=[other_customer.pk])).status_code,
+            404,
+        )
+
+        # Provider opens conversation (marks customer message as read) and replies
+        prov_msg_res = self.client.get(
+            reverse('services:provider_messages_detail', args=[conv.pk])
+        )
+        self.assertContains(prov_msg_res, 'When can I bring my laptop for inspection?')
+        self.assertFalse(Message.objects.filter(conversation=conv, is_read=False).exists())
+
+        self.client.post(
+            reverse('services:provider_messages_detail', args=[conv.pk]),
+            {'body': 'You can visit tomorrow at 11:00 AM.'},
+        )
+        self.assertEqual(Message.objects.filter(conversation=conv).count(), 2)

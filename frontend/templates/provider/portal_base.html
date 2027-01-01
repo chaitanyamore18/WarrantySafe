@@ -30,6 +30,12 @@
                     <i class="bi bi-wrench"></i>
                     <span>Incoming Requests</span>
                 </a>
+                {% if provider.is_authorised_provider %}
+                <a href="{% url 'claims:provider_list' %}" class="ws-nav-item {% if active_menu == 'claims' %}active{% endif %}">
+                    <i class="bi bi-file-earmark-medical"></i>
+                    <span>Warranty Claims</span>
+                </a>
+                {% endif %}
                 <a href="{% url 'services:provider_services' %}" class="ws-nav-item {% if active_menu == 'services' %}active{% endif %}">
                     <i class="bi bi-tools"></i>
                     <span>Manage Services</span>
@@ -37,6 +43,15 @@
                 <a href="{% url 'services:provider_profile' %}" class="ws-nav-item {% if active_menu == 'profile' %}active{% endif %}">
                     <i class="bi bi-building"></i>
                     <span>Business Profile</span>
+                </a>
+                <a href="{% url 'services:provider_messages' %}" class="ws-nav-item {% if active_menu == 'messages' %}active{% endif %} justify-content-between">
+                    <span class="d-inline-flex align-items-center gap-2">
+                        <i class="bi bi-chat-square-text"></i>
+                        <span>Messages</span>
+                    </span>
+                    {% if unread_messages_count %}
+                        <span class="badge rounded-pill bg-success">{{ unread_messages_count }}</span>
+                    {% endif %}
                 </a>
             </nav>
         </div>

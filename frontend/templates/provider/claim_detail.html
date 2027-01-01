@@ -1,10 +1,10 @@
-{% extends 'admin/portal_base.html' %}
+{% extends 'provider/portal_base.html' %}
 
-{% block title %}{{ claim.claim_code }} | WarrantySafe Admin{% endblock %}
-{% block page_heading %}Review Claim{% endblock %}
+{% block title %}{{ claim.claim_code }} | WarrantySafe Provider{% endblock %}
+{% block page_heading %}Review Warranty Claim{% endblock %}
 
-{% block admin_content %}
-<a href="{% url 'claims:admin_list' %}" class="d-inline-flex align-items-center gap-1 small text-secondary text-decoration-none mb-3">
+{% block provider_content %}
+<a href="{% url 'claims:provider_list' %}" class="d-inline-flex align-items-center gap-1 small text-secondary text-decoration-none mb-3">
     <i class="bi bi-arrow-left"></i> Back to Warranty Claims
 </a>
 
@@ -69,12 +69,12 @@
                             <div class="small fw-semibold text-dark">{{ claim.product.invoice_filename }}</div>
                             <div class="ws-meta-label mb-0">{{ claim.product.invoice_size_display }}</div>
                         </div>
-                        <a href="{% url 'claims:admin_invoice' claim.pk %}" target="_blank" rel="noopener" class="btn btn-sm ws-btn-outline py-1 px-2">View Invoice</a>
-                        <a href="{% url 'claims:admin_invoice' claim.pk %}?download=1" class="btn btn-sm ws-btn-outline py-1 px-2"><i class="bi bi-download"></i></a>
+                        <a href="{% url 'claims:provider_invoice' claim.pk %}" target="_blank" rel="noopener" class="btn btn-sm ws-btn-outline py-1 px-2">View Invoice</a>
+                        <a href="{% url 'claims:provider_invoice' claim.pk %}?download=1" class="btn btn-sm ws-btn-outline py-1 px-2"><i class="bi bi-download"></i></a>
                     </div>
                 {% else %}
                     <div class="alert alert-warning small py-2 px-3 mb-0">
-                        No purchase invoice was uploaded for this product. You can set status to <strong>Under Review</strong> and request the customer to upload their invoice.
+                        No purchase invoice was uploaded for this product. You can set status to <strong>Under Review</strong> and ask the customer to upload their invoice.
                     </div>
                 {% endif %}
             </div>
@@ -85,8 +85,8 @@
                     <div class="ws-invoice-file-card d-inline-flex align-items-center gap-3">
                         <span class="ws-pdf-badge">DOC</span>
                         <span class="small fw-semibold text-dark">{{ claim.document_filename }}</span>
-                        <a href="{% url 'claims:admin_document' claim.pk %}" target="_blank" rel="noopener" class="btn btn-sm ws-btn-outline py-1 px-2">View</a>
-                        <a href="{% url 'claims:admin_document' claim.pk %}?download=1" class="btn btn-sm ws-btn-outline py-1 px-2"><i class="bi bi-download"></i></a>
+                        <a href="{% url 'claims:provider_document' claim.pk %}" target="_blank" rel="noopener" class="btn btn-sm ws-btn-outline py-1 px-2">View</a>
+                        <a href="{% url 'claims:provider_document' claim.pk %}?download=1" class="btn btn-sm ws-btn-outline py-1 px-2"><i class="bi bi-download"></i></a>
                     </div>
                 {% else %}
                     <div class="small text-secondary">No supporting document uploaded.</div>
@@ -99,7 +99,7 @@
         <form method="post" class="ws-card">
             {% csrf_token %}
             <div class="ws-card-header">
-                <h3 class="h6 fw-semibold mb-0 text-dark">Update Claim Decision</h3>
+                <h3 class="h6 fw-semibold mb-0 text-dark">Warranty Verification Decision</h3>
             </div>
             <div class="ws-card-body">
                 <div class="mb-3">
@@ -112,11 +112,14 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="id_admin_notes" class="form-label ws-label">Administrator Remarks</label>
-                    <textarea name="admin_notes" id="id_admin_notes" rows="4" placeholder="Add review notes or instructions for the customer..." class="form-control">{{ form.admin_notes.value|default:'' }}</textarea>
+                    <label for="id_admin_notes" class="form-label ws-label">Provider Remarks</label>
+                    <textarea name="admin_notes" id="id_admin_notes" rows="4" placeholder="Add warranty verification notes or instructions for the customer..." class="form-control">{{ form.admin_notes.value|default:'' }}</textarea>
                 </div>
 
-                <button type="submit" class="btn ws-btn-primary w-100">Save Decision</button>
+                <button type="submit" class="btn ws-btn-primary w-100 mb-2">Save Decision</button>
+                <a href="{% url 'services:provider_start_conversation' claim.customer.pk %}" class="btn ws-btn-outline w-100">
+                    <i class="bi bi-chat-square-text me-1"></i>Message Customer
+                </a>
             </div>
         </form>
     </div>

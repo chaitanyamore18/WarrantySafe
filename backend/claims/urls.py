@@ -9,8 +9,8 @@ urlpatterns = [
     path('add/', views.claim_create, name='create'),
     path('<int:pk>/', views.claim_detail, name='detail'),
     path('<int:pk>/document/', views.claim_document, name='document'),
-    path('admin/', views.admin_claim_list, name='admin_list'),
-    path('admin/<int:pk>/', views.admin_claim_detail, name='admin_detail'),
-    path('admin/<int:pk>/document/', views.admin_claim_document, name='admin_document'),
-    path('admin/<int:pk>/invoice/', views.admin_claim_invoice, name='admin_invoice'),
+    path('provider/', views.provider_claim_list, name='provider_list'),
+    path('provider/<int:pk>/', views.provider_claim_detail, name='provider_detail'),
+    path('provider/<int:pk>/document/', views.provider_claim_document, name='provider_document'),
+    path('provider/<int:pk>/invoice/', views.provider_claim_invoice, name='provider_invoice'),
 ]

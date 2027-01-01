@@ -1,0 +1,143 @@
+{% extends 'customer/portal_base.html' %}
+
+{% block title %}Messages | WarrantySafe{% endblock %}
+{% block page_heading %}Messages{% endblock %}
+
+{% block portal_content %}
+<div class="mb-3">
+    <h2 class="ws-section-hero mb-1">Messages</h2>
+    <p class="ws-page-subtitle mb-0">Communicate directly with service providers about your requests and claims.</p>
+</div>
+
+<div class="ws-card ws-chat-card">
+    <!-- Left Conversations List -->
+    <div class="ws-chat-list">
+        <div class="p-3 border-bottom">
+            <form method="get" action="{% url 'services:customer_messages' %}" class="mb-0">
+                <div class="ws-input-group">
+                    <span class="ws-input-icon" aria-hidden="true"><i class="bi bi-search"></i></span>
+                    <input
+                        type="search"
+                        name="q"
+                        value="{{ search_query }}"
+                        placeholder="Search conversations..."
+                        class="form-control ws-input"
+                        style="height: 38px;"
+                    >
+                </div>
+            </form>
+        </div>
+
+        <div class="ws-chat-list-body">
+            {% if conversations %}
+                {% for conv in conversations %}
+                <a
+                    href="{% url 'services:customer_messages_detail' conv.pk %}"
+                    class="ws-chat-item {% if active_conv and active_conv.pk == conv.pk %}active{% endif %}"
+                >
+                    <span class="ws-provider-avatar" style="width: 38px; height: 38px; font-size: 0.78rem;">
+                        {{ conv.provider.initials }}
+                    </span>
+                    <div class="min-w-0 flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center gap-1">
+                            <span class="small fw-semibold text-dark text-truncate">{{ conv.provider.business_name }}</span>
+                            {% if conv.last_message %}
+                                <span class="text-secondary" style="font-size: 0.68rem;">{{ conv.last_message.created_at|date:"j M" }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="ws-meta-label text-truncate mb-1">
+                            {{ conv.provider.get_provider_type_display }} &middot; {{ conv.provider.city }}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <span class="small text-secondary text-truncate">
+                                {% if conv.last_message %}{{ conv.last_message.body|truncatechars:42 }}{% else %}Start a conversation...{% endif %}
+                            </span>
+                            {% if conv.unread_count %}
+                                <span class="badge rounded-pill bg-success">{{ conv.unread_count }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            {% else %}
+                <div class="p-4 text-center small text-secondary">
+                    No conversations yet. Find a service provider to start messaging.
+                    <div class="mt-2">
+                        <a href="{% url 'services:providers' %}" class="btn btn-sm ws-btn-primary">Find Providers</a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Chat Thread -->
+    <div class="ws-chat-main">
+        {% if active_conv %}
+        <div class="ws-chat-header">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-provider-avatar" style="width: 38px; height: 38px; font-size: 0.78rem;">
+                    {{ active_conv.provider.initials }}
+                </span>
+                <div>
+                    <div class="small fw-bold text-dark">{{ active_conv.provider.business_name }}</div>
+                    <div class="ws-meta-label mb-0">
+                        {{ active_conv.provider.get_provider_type_display }} &middot; {{ active_conv.provider.city }} &middot; {{ active_conv.provider.phone }}
+                    </div>
+                </div>
+            </div>
+            <a href="{% url 'services:request_create' %}?provider={{ active_conv.provider.pk }}" class="btn btn-sm ws-btn-outline">
+                Request Service
+            </a>
+        </div>
+
+        <div class="ws-chat-messages" id="wsChatScrollBox">
+            {% if chat_messages %}
+                {% for msg in chat_messages %}
+                <div class="ws-chat-bubble-wrap {% if msg.sender_id == request.user.id %}outgoing{% else %}incoming{% endif %}">
+                    <div class="ws-chat-bubble {% if msg.sender_id == request.user.id %}ws-chat-bubble-out{% else %}ws-chat-bubble-in{% endif %}">
+                        <div>{{ msg.body|linebreaksbr }}</div>
+                        <div class="ws-chat-time text-end">{{ msg.created_at|date:"g:i A" }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="my-auto text-center small text-secondary">
+                    Send a message below to start chatting with {{ active_conv.provider.business_name }}.
+                </div>
+            {% endif %}
+        </div>
+
+        <form method="post" action="{% url 'services:customer_messages_detail' active_conv.pk %}" class="ws-chat-composer mb-0">
+            {% csrf_token %}
+            <div class="d-flex gap-2 align-items-center">
+                <input
+                    type="text"
+                    name="body"
+                    placeholder="Type your message..."
+                    maxlength="1000"
+                    class="form-control ws-input ws-input-plain {% if form.body.errors %}is-invalid{% endif %}"
+                    required
+                >
+                <button type="submit" class="btn ws-btn-primary px-4" style="height: 44px;">Send</button>
+            </div>
+            {% if form.body.errors %}
+                <div class="invalid-feedback d-block">{{ form.body.errors|striptags }}</div>
+            {% endif %}
+        </form>
+        {% else %}
+        <div class="my-auto p-5 text-center small text-secondary">
+            Select a conversation from the left or click <strong>Message</strong> on any Service Provider or Request.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const box = document.getElementById("wsChatScrollBox");
+    if (box) box.scrollTop = box.scrollHeight;
+});
+</script>
+{% endblock %}

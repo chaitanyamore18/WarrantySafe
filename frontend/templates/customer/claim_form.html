@@ -11,13 +11,20 @@
 
     <div class="mb-4">
         <h2 class="ws-section-hero mb-1">Submit a Warranty Claim</h2>
-        <p class="ws-page-subtitle mb-0">Select your registered product and describe the warranty issue.</p>
+        <p class="ws-page-subtitle mb-0">Select your registered product and an authorised service provider to verify warranty coverage.</p>
     </div>
 
     {% if not has_products %}
     <div class="ws-card p-4 text-center">
-        <p class="small text-secondary mb-3">You need to register a product before submitting a warranty claim.</p>
+        <p class="small text-secondary mb-3">You need to register a product first before submitting a warranty claim.</p>
         <a href="{% url 'products:create' %}" class="btn ws-btn-primary btn-sm">Register a Product</a>
+    </div>
+    {% elif not has_authorised_providers %}
+    <div class="ws-card p-4 text-center">
+        <h3 class="h6 fw-semibold text-dark mb-2">No authorised service provider available</h3>
+        <p class="small text-secondary mb-0">
+            No manufacturer-authorised service provider is currently verified on the platform to review warranty claims.
+        </p>
     </div>
     {% else %}
     <form method="post" action="{% url 'claims:create' %}" enctype="multipart/form-data" class="ws-card" novalidate>
@@ -34,8 +41,13 @@
                     <select name="product" id="id_product" class="form-select ws-select {% if form.product.errors %}is-invalid{% endif %}" required>
                         <option value="">Select a product...</option>
                         {% for p in form.fields.product.queryset %}
-                            <option value="{{ p.pk }}" {% if form.product.value|stringformat:"s" == p.pk|stringformat:"s" %}selected{% endif %}>
-                                {{ p.name }} ({{ p.model_number }})
+                            <option
+                                value="{{ p.pk }}"
+                                data-brand="{{ p.brand }}"
+                                data-category="{{ p.category }}"
+                                {% if form.product.value|stringformat:"s" == p.pk|stringformat:"s" %}selected{% endif %}
+                            >
+                                {{ p.name }} ({{ p.brand }} &middot; {{ p.model_number }})
                             </option>
                         {% endfor %}
                     </select>
@@ -45,6 +57,29 @@
                 </div>
 
                 <div class="col-md-6">
+                    <label for="id_provider" class="form-label ws-label">Authorised Service Provider *</label>
+                    <select name="provider" id="id_provider" class="form-select ws-select {% if form.provider.errors %}is-invalid{% endif %}" required>
+                        <option value="">Select an authorised provider...</option>
+                        {% for sp in form.fields.provider.queryset %}
+                            <option
+                                value="{{ sp.pk }}"
+                                data-brands="{{ sp.approved_brands_list|join:'|' }}"
+                                data-categories="{{ sp.product_categories }}"
+                                {% if form.provider.value|stringformat:"s" == sp.pk|stringformat:"s" %}selected{% endif %}
+                            >
+                                {{ sp.business_name }} ({{ sp.city|default:sp.phone }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <div id="claimProviderHint" class="form-text small text-muted">
+                        Only providers authorised for the selected product's brand &amp; category are eligible.
+                    </div>
+                    {% if form.provider.errors %}
+                        <div class="invalid-feedback d-block">{{ form.provider.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="col-12">
                     <label for="id_issue_reason" class="form-label ws-label">Issue / Reason *</label>
                     <input
                         type="text"
@@ -86,7 +121,7 @@
                         accept=".pdf,.jpg,.jpeg,.png,.webp"
                         class="form-control {% if form.supporting_document.errors %}is-invalid{% endif %}"
                     >
-                    <div class="form-text small">Accepted: PDF, JPG, PNG, WEBP (max 10 MB).</div>
+                    <div class="form-text small">Accepted: PDF, JPG, PNG, WEBP (max 10 MB). Your product's purchase invoice is also shared with the provider.</div>
                     {% if form.supporting_document.errors %}
                         <div class="invalid-feedback d-block">{{ form.supporting_document.errors|striptags }}</div>
                     {% endif %}
@@ -101,4 +136,46 @@
     </form>
     {% endif %}
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const productSelect = document.getElementById("id_product");
+    const providerSelect = document.getElementById("id_provider");
+    const hint = document.getElementById("claimProviderHint");
+    if (!productSelect || !providerSelect) return;
+
+    const filterProviders = () => {
+        const selectedOpt = productSelect.options[productSelect.selectedIndex];
+        const brand = (selectedOpt?.dataset.brand || "").toLowerCase();
+        const category = (selectedOpt?.dataset.category || "").toLowerCase();
+        let visibleCount = 0;
+
+        Array.from(providerSelect.options).forEach((opt) => {
+            if (!opt.value) return;
+            if (!brand) {
+                opt.hidden = false;
+                visibleCount++;
+                return;
+            }
+            const brands = (opt.dataset.brands || "").toLowerCase().split("|").map(s => s.trim());
+            const cats = (opt.dataset.categories || "").toLowerCase().split(",").map(s => s.trim());
+            const match = brands.includes(brand) && cats.includes(category);
+            opt.hidden = !match;
+            if (match) visibleCount++;
+            if (!match && opt.selected) providerSelect.value = "";
+        });
+
+        if (hint && brand) {
+            hint.textContent = visibleCount > 0
+                ? `Showing ${visibleCount} authorised provider(s) for ${selectedOpt.dataset.brand} (${selectedOpt.dataset.category}).`
+                : `No manufacturer-authorised provider is currently approved for ${selectedOpt.dataset.brand} (${selectedOpt.dataset.category}).`;
+        }
+    };
+
+    productSelect.addEventListener("change", filterProviders);
+    filterProviders();
+});
+</script>
 {% endblock %}

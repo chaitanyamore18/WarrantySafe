@@ -165,6 +165,7 @@
                                         </span>
                                     </td>
                                     <td class="pe-3 py-2 text-end">
+                                        {% if ba.status == 'pending' %}
                                         <div class="d-inline-flex gap-1">
                                             <form method="post" class="mb-0">
                                                 {% csrf_token %}
@@ -183,6 +184,9 @@
                                                 <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">Reject</button>
                                             </form>
                                         </div>
+                                        {% else %}
+                                            <span class="small text-secondary">Reviewed</span>
+                                        {% endif %}
                                     </td>
                                 </tr>
                                 {% empty %}

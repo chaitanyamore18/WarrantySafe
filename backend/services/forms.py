@@ -396,3 +396,19 @@ class AdminLoginForm(forms.Form):
 
     def get_user(self):
         return self.user_cache
+
+
+class MessageForm(forms.Form):
+    """Validates a chat message before saving."""
+
+    body = forms.CharField(
+        max_length=1000,
+        required=True,
+        error_messages={'required': 'Please type a message before sending.'},
+    )
+
+    def clean_body(self):
+        text = self.cleaned_data.get('body', '').strip()
+        if not text:
+            raise forms.ValidationError('Message cannot be empty.')
+        return text

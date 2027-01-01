@@ -62,6 +62,44 @@
     </div>
 </div>
 
+{% if provider.is_authorised_provider %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <a href="{% url 'claims:provider_list' %}" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-teal"><i class="bi bi-file-earmark-medical"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Total Warranty Claims</div>
+                    <div class="ws-kpi-value">{{ claim_stats.total }}</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a href="{% url 'claims:provider_list' %}?status=pending" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-amber"><i class="bi bi-shield-exclamation"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Claims Needing Review</div>
+                    <div class="ws-kpi-value">{{ claim_stats.pending }}</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a href="{% url 'claims:provider_list' %}?status=approved" class="ws-kpi-card text-decoration-none">
+            <div class="d-flex align-items-center gap-3">
+                <span class="ws-kpi-icon ws-kpi-icon-green"><i class="bi bi-patch-check"></i></span>
+                <div>
+                    <div class="ws-kpi-label">Approved Claims</div>
+                    <div class="ws-kpi-value">{{ claim_stats.approved }}</div>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+{% endif %}
+
 <!-- Recent Incoming Requests -->
 <div class="ws-card mb-4">
     <div class="ws-card-header d-flex align-items-center justify-content-between">
@@ -129,4 +167,62 @@
     <div class="p-4 text-center small text-secondary">No incoming service requests yet.</div>
     {% endif %}
 </div>
+
+{% if provider.is_authorised_provider %}
+<!-- Recent Warranty Claims -->
+<div class="ws-card mb-4">
+    <div class="ws-card-header d-flex align-items-center justify-content-between">
+        <h3 class="h6 fw-semibold mb-0 text-dark">Recent Warranty Claims</h3>
+        <a href="{% url 'claims:provider_list' %}" class="ws-link-teal small text-decoration-none">
+            View all claims <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+    {% if recent_claims %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light text-secondary text-uppercase" style="font-size: 0.72rem;">
+                <tr>
+                    <th class="ps-4 py-3">Claim</th>
+                    <th class="py-3">Customer</th>
+                    <th class="py-3">Product</th>
+                    <th class="py-3">Issue</th>
+                    <th class="py-3">Status</th>
+                    <th class="pe-4 py-3 text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for claim in recent_claims %}
+                <tr>
+                    <td class="ps-4 py-3 fw-semibold">{{ claim.claim_code }}</td>
+                    <td class="py-3">
+                        <div class="fw-medium text-dark">
+                            {% if claim.customer.customer_profile %}{{ claim.customer.customer_profile.full_name }}{% else %}{{ claim.customer.get_full_name|default:claim.customer.email|default:claim.customer.username }}{% endif %}
+                        </div>
+                        <div class="text-secondary" style="font-size: 0.76rem;">
+                            {{ claim.customer.email|default:claim.customer.username }}
+                            {% if claim.customer.customer_profile %}
+                                &middot; <i class="bi bi-telephone me-1"></i>{{ claim.customer.customer_profile.phone }}
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td class="py-3">{{ claim.product.name }}</td>
+                    <td class="py-3 text-secondary">{{ claim.issue_reason }}</td>
+                    <td class="py-3">
+                        <span class="ws-status-pill ws-status-pill-inline ws-claim-{{ claim.status }}">
+                            <span class="ws-status-dot"></span>{{ claim.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="pe-4 py-3 text-end">
+                        <a href="{% url 'claims:provider_detail' claim.pk %}" class="btn btn-sm ws-btn-primary py-1 px-2">Review</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-4 text-center small text-secondary">No warranty claims assigned yet.</div>
+    {% endif %}
+</div>
+{% endif %}
 {% endblock %}
